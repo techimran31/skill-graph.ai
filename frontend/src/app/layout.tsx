@@ -4,7 +4,7 @@ import { Chrome } from "@/components/common/Chrome";
 import { AuthProvider } from "@/context/AuthContext";
 
 export const metadata: Metadata = {
-  title: "ziro.digital — #1 AI Career Intelligence Platform",
+  title: "skill graph.ai — #1 AI Career Intelligence Platform",
   description:
     "Assess your skills, get AI evaluation, close gaps with personalised learning and land the role you want.",
 };

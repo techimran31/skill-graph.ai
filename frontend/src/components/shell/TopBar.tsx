@@ -63,10 +63,10 @@ export function TopBar({
           <Icon name="panel" className="h-5 w-5" />
         </button>
 
-        <Link href="/dashboard" className="ml-1 shrink-0" aria-label="ziro.digital dashboard">
+        <Link href="/dashboard" className="ml-1 shrink-0" aria-label="skill graph.ai dashboard">
           <span className="inline-block rounded-xl border-2 border-violet-500 px-2 pb-1 pt-0.5 leading-none sm:px-2.5">
             <span className="block text-[15px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[18px]">
-              ziro<span className="text-violet-600">.</span>digital
+              skill graph<span className="text-violet-600">.</span>ai
             </span>
             <span className="mt-0.5 hidden text-center text-[7px] font-bold uppercase tracking-[0.05em] text-violet-600 sm:block">
               #1 AI Career Intelligence Platform
