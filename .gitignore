@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+.env
+.env*.local
+!.env.example
+*.db
+__pycache__
+.venv
+.pytest_cache
+.DS_Store
+
+*.pyc
+__pycache__/
+.venv/
+.pytest_cache/
