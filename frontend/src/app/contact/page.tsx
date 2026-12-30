@@ -38,7 +38,7 @@ export default function ContactPage() {
           <Badge tone="brand">Contact</Badge>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight">Let's talk about your placement goals.</h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-[var(--color-muted)]">
-            For colleges, training partners and hiring teams: we can map Ziro's assessments to your placement
+            For colleges, training partners and hiring teams: we can map SkillGraph.AI's assessments to your placement
             benchmarks and share candidate passports directly.
           </p>
 

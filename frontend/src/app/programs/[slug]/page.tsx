@@ -13,7 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const program = findProgram(slug);
-  return { title: program ? `${program.title} — Ziro` : "Program — Ziro" };
+  return { title: program ? `${program.title} — SkillGraph.AI` : "Program — SkillGraph.AI" };
 }
 
 export default async function ProgramPage({ params }: Params) {
@@ -102,7 +102,7 @@ export default async function ProgramPage({ params }: Params) {
       <section className="container-page pb-14">
         <div className="card flex flex-wrap items-center justify-between gap-5 bg-[var(--color-ink)] p-7 text-white">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">Included in Ziro</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">Included in SkillGraph.AI</p>
             <h2 className="mt-1.5 text-xl font-semibold">Proof, not just completion</h2>
             <p className="mt-1.5 max-w-xl text-sm leading-6 text-slate-300">
               Every program feeds the same loop: assessments update your skill scores, role fit recalculates,

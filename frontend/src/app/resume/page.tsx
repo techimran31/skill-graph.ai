@@ -76,7 +76,7 @@ function ResumeContent() {
               {busy ? "Analysing…" : "Analyse resume"}
             </Button>
             <span className="text-xs text-slate-500">
-              Nothing is sent to a third party — parsing runs on the Ziro API.
+              Nothing is sent to a third party — parsing runs on the SkillGraph.AI API.
             </span>
           </div>
         </Card>

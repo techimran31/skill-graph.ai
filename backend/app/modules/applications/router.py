@@ -116,7 +116,7 @@ def auto_apply(
             match_score=score,
             auto_applied=True,
             status="applied",
-            notes="Auto-applied by Ziro Agent",
+            notes="Auto-applied by SkillGraph.AI Agent",
         )
         db.add(application)
         created.append(application)

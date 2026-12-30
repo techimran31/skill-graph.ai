@@ -28,9 +28,9 @@ export type NavEntry = {
 export const NAV: NavEntry[] = [
   {
     key: "students",
-    label: "Ziro For Students",
+    label: "SkillGraph For Students",
     banner: {
-      title: "Ziro For Students",
+      title: "SkillGraph For Students",
       desc: "Discover your path, practise with AI and get job-ready",
       cta: "Start Career Compass",
       href: "/role-fit",
@@ -42,7 +42,7 @@ export const NAV: NavEntry[] = [
           { label: "Career Compass", desc: "Find the AI-era career that fits you", href: "/role-fit", icon: "compass" },
           { label: "My Path", desc: "Your step-by-step plan for your target role", href: "/dashboard", icon: "route" },
           { label: "Trending Careers", desc: "What India is hiring for right now", href: "/role-fit#compare", icon: "trending" },
-          { label: "ZiroJuniors", desc: "For school students, Grades 6-12", href: "/programs/zirojuniors", icon: "star" },
+          { label: "SkillGraph Juniors", desc: "For school students, Grades 6-12", href: "/programs/zirojuniors", icon: "star" },
         ],
       },
       {
@@ -51,7 +51,7 @@ export const NAV: NavEntry[] = [
           { label: "AYAN Mock Interview", desc: "Practise real interviews with an AI interviewer", href: "/agent-studio", icon: "mic" },
           { label: "Zaara English", desc: "Speak confidently for interviews and work", href: "/programs/zaara-english", icon: "languages" },
           { label: "Aptitude Practice", desc: "Daily adaptive aptitude sets", href: "/assessments", icon: "brain" },
-          { label: "ZiroLab", desc: "Hands-on practice across DS, ML, SQL and GenAI", href: "/zilolab", icon: "flask" },
+          { label: "SkillGraph Lab", desc: "Hands-on practice across DS, ML, SQL and GenAI", href: "/zilolab", icon: "flask" },
           { label: "Role-Fit", desc: "Get verified FIT for a real role", href: "/role-fit", icon: "target" },
           { label: "Skill Passport", desc: "Your verified skills, ready to share", href: "/skill-passport", icon: "idcard" },
         ],
@@ -64,25 +64,25 @@ export const NAV: NavEntry[] = [
           { label: "GenAI Telugu", desc: "Generative AI, taught in Telugu", href: "/programs/genai-telugu", icon: "languages" },
           { label: "BuildAI", desc: "Ship real AI projects", href: "/programs/buildai", icon: "hammer" },
           { label: "Agent Lab", desc: "Build and ship AI agents", href: "/agent-studio", icon: "bot" },
-          { label: "All courses", desc: "Every Ziro course in one place", href: "/zirolearn", icon: "graduation" },
+          { label: "All courses", desc: "Every SkillGraph.AI course in one place", href: "/zirolearn", icon: "graduation" },
         ],
       },
     ],
   },
   {
     key: "professionals",
-    label: "Ziro For Professionals",
+    label: "SkillGraph For Professionals",
     banner: {
-      title: "Ziro For Professionals",
+      title: "SkillGraph For Professionals",
       desc: "Matched jobs, an AI career check and upskilling for working professionals",
-      cta: "Join ZiroCircle",
+      cta: "Join SkillGraph Circle",
       href: "/auto-apply",
     },
     columns: [
       {
         title: "Switch or grow",
         links: [
-          { label: "ZiroCircle", desc: "Jobs matched to your profile, for 2+ years experience", href: "/auto-apply", icon: "users", badge: "NEW" },
+          { label: "SkillGraph Circle", desc: "Jobs matched to your profile, for 2+ years experience", href: "/auto-apply", icon: "users", badge: "NEW" },
           { label: "Career Reboot", desc: "Your AI career fit, skill gaps and roadmap", href: "/role-fit", icon: "refresh" },
         ],
       },
@@ -99,9 +99,9 @@ export const NAV: NavEntry[] = [
   },
   {
     key: "jobs",
-    label: "Ziro Jobs",
+    label: "SkillGraph Jobs",
     banner: {
-      title: "Ziro Jobs",
+      title: "SkillGraph Jobs",
       desc: "Verified skill scores matched to real roles — not keyword guessing",
       cta: "Browse matched jobs",
       href: "/auto-apply",
@@ -131,16 +131,16 @@ export const NAV: NavEntry[] = [
           { label: "Auto-Apply", desc: "Queue applications above your match threshold", href: "/auto-apply", icon: "zap" },
           { label: "Resume Analysis", desc: "Extract skills and fix weak sections", href: "/dashboard", icon: "file" },
           { label: "Learning Plan", desc: "Close gaps before the interview", href: "/zirolearn", icon: "graduation" },
-          { label: "Placement Support", desc: "Talk to the Ziro careers team", href: "/contact", icon: "users" },
+          { label: "Placement Support", desc: "Talk to the SkillGraph.AI careers team", href: "/contact", icon: "users" },
         ],
       },
     ],
   },
   {
     key: "recruiters",
-    label: "Ziro For Recruiters",
+    label: "SkillGraph For Recruiters",
     banner: {
-      title: "Ziro For Recruiters",
+      title: "SkillGraph For Recruiters",
       desc: "Hire candidates whose skills are assessed, scored and verifiable",
       cta: "Talk to our team",
       href: "/contact",
@@ -164,6 +164,6 @@ export const NAV: NavEntry[] = [
       },
     ],
   },
-  { key: "universities", label: "Ziro For Universities", href: "/programs/universities" },
+  { key: "universities", label: "SkillGraph For Universities", href: "/programs/universities" },
   { key: "pricing", label: "Pricing", href: "/pricing" },
 ];

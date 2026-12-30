@@ -1,11 +1,11 @@
 import { Badge, ButtonLink, Card, SectionHeading } from "@/components/common";
 
-export const metadata = { title: "About — Ziro" };
+export const metadata = { title: "About — SkillGraph.AI" };
 
 const principles = [
   {
     title: "Assess, don't assume",
-    body: "Every score on a Ziro passport comes from a graded attempt — MCQ correctness, executed test cases, or a communication rubric.",
+    body: "Every score on a SkillGraph.AI passport comes from a graded attempt — MCQ correctness, executed test cases, or a communication rubric.",
   },
   {
     title: "Gaps over grades",
@@ -22,12 +22,12 @@ export default function AboutPage() {
     <div>
       <section className="border-b border-[var(--color-line)] bg-white">
         <div className="container-page py-16">
-          <Badge tone="brand">About Ziro</Badge>
+          <Badge tone="brand">About SkillGraph.AI</Badge>
           <h1 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight tracking-tight">
             Career readiness should be measurable, not aspirational.
           </h1>
           <p className="mt-4 max-w-2xl text-[15px] leading-7 text-[var(--color-muted)]">
-            Students are told to "upskill" without knowing which skill, at what level, for which role. Ziro flips
+            Students are told to "upskill" without knowing which skill, at what level, for which role. SkillGraph.AI flips
             that: pick a role, get measured, see the weighted gap, follow the plan, and prove the result.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">

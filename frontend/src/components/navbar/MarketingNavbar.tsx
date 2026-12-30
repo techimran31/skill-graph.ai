@@ -9,15 +9,12 @@ import { cn } from "@/utils";
 
 function Logo() {
   return (
-    <Link href="/" className="shrink-0" aria-label="skill graph.ai home">
-      <span className="inline-block rounded-2xl border-2 border-violet-500 px-3 pb-1 pt-1 leading-none transition hover:border-violet-600">
-        <span className="block text-[21px] font-extrabold tracking-tight text-slate-900">
-          skill graph<span className="text-violet-600">.</span>ai
-        </span>
-        <span className="mt-0.5 block text-center text-[8px] font-bold uppercase tracking-[0.06em] text-violet-600">
-          #1 AI Career Intelligence Platform
-        </span>
-      </span>
+    <Link href="/" className="flex shrink-0 items-center" aria-label="SkillGraph.AI home">
+      <img
+        src="/logos/skillgraph-logo.jpg"
+        alt="SkillGraph.AI — Learn, Practice, Grow Smarter"
+        className="h-12 w-auto object-contain"
+      />
     </Link>
   );
 }

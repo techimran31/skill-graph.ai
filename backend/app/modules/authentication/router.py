@@ -18,7 +18,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     if repo.by_email(payload.email):
         raise HTTPException(status_code=409, detail="An account with this email already exists")
     user = repo.create(payload.email, payload.full_name, hash_password(payload.password))
-    notify(db, user.id, "Welcome to Ziro", "Complete your profile and pick a target role to begin.", "/dashboard")
+    notify(db, user.id, "Welcome to SkillGraph.AI", "Complete your profile and pick a target role to begin.", "/dashboard")
     db.commit()
     db.refresh(user)
     return TokenResponse(access_token=create_access_token(user.id), user=UserOut.model_validate(user))

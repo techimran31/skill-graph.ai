@@ -63,15 +63,12 @@ export function TopBar({
           <Icon name="panel" className="h-5 w-5" />
         </button>
 
-        <Link href="/dashboard" className="ml-1 shrink-0" aria-label="skill graph.ai dashboard">
-          <span className="inline-block rounded-xl border-2 border-violet-500 px-2 pb-1 pt-0.5 leading-none sm:px-2.5">
-            <span className="block text-[15px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[18px]">
-              skill graph<span className="text-violet-600">.</span>ai
-            </span>
-            <span className="mt-0.5 hidden text-center text-[7px] font-bold uppercase tracking-[0.05em] text-violet-600 sm:block">
-              #1 AI Career Intelligence Platform
-            </span>
-          </span>
+        <Link href="/dashboard" className="ml-1 flex shrink-0 items-center" aria-label="SkillGraph.AI dashboard">
+          <img
+            src="/logos/skillgraph-logo.jpg"
+            alt="SkillGraph.AI"
+            className="h-10 w-auto object-contain sm:h-11"
+          />
         </Link>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2.5">
@@ -141,7 +138,7 @@ export function TopBar({
           <Link
             href="/dashboard#ziro-points"
             className="flex items-center gap-1.5 rounded-full bg-violet-100/80 px-2.5 py-2 text-[12.5px] font-semibold text-violet-800 transition hover:bg-violet-100"
-            title="Ziro Points balance"
+            title="SkillGraph Points balance"
           >
             <Icon name="coins" className="h-4 w-4 text-violet-600" />
             <span className="whitespace-nowrap">ZP: {points.data?.balance ?? 0}</span>
@@ -173,7 +170,7 @@ export function TopBar({
                   { label: "My Account", href: "/account", icon: "user" },
                   { label: "Change Password", href: "/account#password", icon: "key" },
                   { label: "Help & Support", href: "/contact", icon: "headphones" },
-                  { label: "Take Ziro Tour", href: "/about", icon: "sparkles" },
+                  { label: "Take SkillGraph Tour", href: "/about", icon: "sparkles" },
                 ].map((item) => (
                   <Link
                     key={item.label}
@@ -194,11 +191,11 @@ export function TopBar({
                   className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-50"
                 >
                   <Icon name="download" className="h-4 w-4 text-slate-400" />
-                  Install Ziro App
+                  Install SkillGraph.AI App
                 </button>
                 {installNote && (
                   <p className="mx-2 mb-1 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] leading-4 text-slate-600">
-                    Use your browser&apos;s <strong>Install app</strong> option to add Ziro to your desktop.
+                    Use your browser&apos;s <strong>Install app</strong> option to add SkillGraph.AI to your desktop.
                   </p>
                 )}
                 <div className="my-1 h-px bg-slate-100" />

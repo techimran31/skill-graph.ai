@@ -61,7 +61,7 @@ export default function SkillPassportPage() {
         <div className="card overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-6 bg-[var(--color-ink)] px-7 py-7 text-white">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-300">Ziro Skill Passport</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-300">SkillGraph.AI Skill Passport</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">{p.name}</h2>
               <p className="mt-1 text-sm text-slate-300">{p.headline}</p>
               <div className="mt-4 flex flex-wrap gap-2 text-xs">

@@ -51,7 +51,7 @@ export default function ZiroLabPage() {
     <Protected>
       <div className="container-page py-8">
         <PageHeader
-          title="ZiroLab"
+          title="SkillGraph Lab"
           description="Practice in the browser. Every run executes against real test cases in an isolated Python process."
         >
           <Badge tone="neutral">Python runtime</Badge>

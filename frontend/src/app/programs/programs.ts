@@ -19,7 +19,7 @@ export type Program = {
 export const PROGRAMS: Program[] = [
   {
     slug: "zirojuniors",
-    title: "ZiroJuniors",
+    title: "SkillGraph Juniors",
     kicker: "For school students · Grades 6-12",
     tagline: "Start early with AI, logic and communication.",
     audience: "School students in Grades 6-12",
@@ -42,7 +42,7 @@ export const PROGRAMS: Program[] = [
     tools: ["Python basics", "Scratch-style blocks", "Aptitude drills"],
     poweredBy: [
       { label: "Aptitude practice", href: "/assessments" },
-      { label: "ZiroLab", href: "/zilolab" },
+      { label: "SkillGraph Lab", href: "/zilolab" },
     ],
   },
   {
@@ -55,7 +55,7 @@ export const PROGRAMS: Program[] = [
     level: "Beginner to intermediate",
     format: "Guided practice + AI feedback",
     description:
-      "Structured spoken-English practice aimed at interviews, standups and client calls. Every answer is scored on structure, clarity and keyword coverage by the same rubric used in your Ziro communication assessment.",
+      "Structured spoken-English practice aimed at interviews, standups and client calls. Every answer is scored on structure, clarity and keyword coverage by the same rubric used in your SkillGraph.AI communication assessment.",
     learn: [
       "Answering interview questions with the STAR method",
       "Explaining technical work to non-technical listeners",
@@ -98,7 +98,7 @@ export const PROGRAMS: Program[] = [
     tools: ["Python", "scikit-learn", "FastAPI", "Docker", "RAG"],
     poweredBy: [
       { label: "Role-Fit analysis", href: "/role-fit" },
-      { label: "ZiroLab", href: "/zilolab" },
+      { label: "SkillGraph Lab", href: "/zilolab" },
       { label: "Skill Passport", href: "/skill-passport" },
     ],
   },
@@ -182,8 +182,8 @@ export const PROGRAMS: Program[] = [
     ],
     tools: ["Git", "FastAPI", "Next.js", "Testing"],
     poweredBy: [
-      { label: "ZiroWorkspace", href: "/ziroworkspace" },
-      { label: "ZiroLab", href: "/zilolab" },
+      { label: "SkillGraph Workspace", href: "/ziroworkspace" },
+      { label: "SkillGraph Lab", href: "/zilolab" },
     ],
   },
   {
@@ -272,7 +272,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     slug: "universities",
-    title: "Ziro For Universities",
+    title: "SkillGraph For Universities",
     kicker: "Placement cells & TPOs",
     tagline: "Make placement readiness measurable, cohort by cohort.",
     audience: "Colleges, placement cells and training partners",
@@ -280,7 +280,7 @@ export const PROGRAMS: Program[] = [
     level: "Institutional",
     format: "Cohort dashboard + assessments",
     description:
-      "Deploy Ziro across a batch: every student gets assessments, a role-fit score and a shareable Skill Passport. Placement teams get gap reports by role and department to target training where it moves outcomes.",
+      "Deploy SkillGraph.AI across a batch: every student gets assessments, a role-fit score and a shareable Skill Passport. Placement teams get gap reports by role and department to target training where it moves outcomes.",
     learn: [
       "Setting a readiness benchmark per target role",
       "Running assessments at cohort scale",

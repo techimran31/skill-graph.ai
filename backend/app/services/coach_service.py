@@ -81,7 +81,7 @@ def daily_plan(db: Session, user: User) -> dict:
         {
             "id": "coding",
             "label": "Solve a coding challenge",
-            "hint": "ZiroLab · 20 minutes",
+            "hint": "SkillGraph Lab · 20 minutes",
             "href": "/zilolab",
             "done": any(a.assessment.type == "coding" for a in attempts_24h) if attempts_24h else False,
         }

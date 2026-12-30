@@ -12,9 +12,9 @@ const workflow = [
 ];
 
 const products = [
-  { href: "/zilolab", name: "ZiroLab", body: "Skill lab with hands-on challenges and coding practice." },
-  { href: "/ziroworkspace", name: "ZiroWorkspace", body: "Team projects, reviews and portfolio proof." },
-  { href: "/zirolearn", name: "ZiroLearn", body: "Courses and drills ranked by your exact gaps." },
+  { href: "/zilolab", name: "SkillGraph Lab", body: "Skill lab with hands-on challenges and coding practice." },
+  { href: "/ziroworkspace", name: "SkillGraph Workspace", body: "Team projects, reviews and portfolio proof." },
+  { href: "/zirolearn", name: "SkillGraph Learn", body: "Courses and drills ranked by your exact gaps." },
   { href: "/agent-studio", name: "Agent Studio", body: "Career coach, interviewer and study planner agents." },
   { href: "/auto-apply", name: "Auto Apply", body: "Apply to everything above your match threshold." },
   { href: "/skill-passport", name: "Skill Passport", body: "A live, shareable readiness report." },
@@ -40,7 +40,7 @@ export default function HomePage() {
               Prove your skills. <span className="text-violet-300">Land the role.</span>
             </h1>
             <p className="mt-5 max-w-lg text-[15px] leading-7 text-slate-300">
-              Ziro assesses technical, aptitude, coding and communication skills, then turns the gaps into a
+              SkillGraph.AI assesses technical, aptitude, coding and communication skills, then turns the gaps into a
               personalised learning plan and a verified Skill Passport recruiters can trust.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">

@@ -12,7 +12,7 @@ const appLinks = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/assessments", label: "Assessments" },
   { href: "/role-fit", label: "Role Fit" },
-  { href: "/zirolearn", label: "ZiroLearn" },
+  { href: "/zirolearn", label: "SkillGraph Learn" },
   { href: "/skill-passport", label: "Passport" },
   { href: "/auto-apply", label: "Jobs" },
 ];
@@ -52,10 +52,11 @@ export function AppNavbar() {
     <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-white/90 backdrop-blur">
       <nav className="container-page flex h-16 items-center justify-between gap-4">
         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--color-ink)] text-sm font-bold text-white">
-            Z
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight">Ziro</span>
+          <img
+            src="/logos/skillgraph-logo.jpg"
+            alt="SkillGraph.AI"
+            className="h-9 w-auto object-contain"
+          />
           {user && <span className="ml-1 hidden text-xs text-[var(--color-muted)] sm:inline">Career OS</span>}
         </Link>
 

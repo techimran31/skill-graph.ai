@@ -28,7 +28,7 @@ EARN_METHODS = [
     {"key": "assignment", "label": "Submit an Assignment", "desc": "Once per assignment", "points": "+5 ZP", "href": "/zirolearn"},
     {"key": "rolefit", "label": "Role Fit Exam", "desc": "Once per exam", "points": "+25 ZP", "href": "/role-fit"},
     {"key": "ayan", "label": "Ayan Mock Interview", "desc": "Per interview", "points": "5-25 ZP", "href": "/agent-studio?agent=ayan"},
-    {"key": "zilolab", "label": "ZiroLab Practice", "desc": "Per submission", "points": "Up to 50 ZP / day", "href": "/zilolab"},
+    {"key": "zilolab", "label": "SkillGraph Lab Practice", "desc": "Per submission", "points": "Up to 50 ZP / day", "href": "/zilolab"},
     {"key": "aptitude", "label": "Daily Aptitude Set", "desc": "Once daily", "points": "5 ZP / day", "href": "/assessments"},
     {"key": "quiz", "label": "Recording Quiz", "desc": "Once daily", "points": "5 ZP / day", "href": "/zirolearn"},
     {"key": "attendance", "label": "Attendance Milestones", "desc": "Attendance milestone", "points": "10 / 25 / 150 ZP", "href": "/dashboard"},

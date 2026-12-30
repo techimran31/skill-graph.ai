@@ -13,9 +13,9 @@ const columns = [
   {
     title: "Product suite",
     links: [
-      { href: "/zilolab", label: "ZiroLab" },
-      { href: "/ziroworkspace", label: "ZiroWorkspace" },
-      { href: "/zirolearn", label: "ZiroLearn" },
+      { href: "/zilolab", label: "SkillGraph Lab" },
+      { href: "/ziroworkspace", label: "SkillGraph Workspace" },
+      { href: "/zirolearn", label: "SkillGraph Learn" },
       { href: "/auto-apply", label: "Auto Apply" },
     ],
   },
@@ -36,10 +36,11 @@ export function Footer() {
       <div className="container-page grid gap-10 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--color-ink)] text-sm font-bold text-white">
-              Z
-            </span>
-            <span className="font-semibold">Ziro</span>
+            <img
+              src="/logos/skillgraph-logo.jpg"
+              alt="SkillGraph.AI"
+              className="h-10 w-auto object-contain"
+            />
           </div>
           <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--color-muted)]">
             The career operating system for students — assess your skills, close the gaps and get hired.
@@ -62,7 +63,7 @@ export function Footer() {
       </div>
       <div className="border-t border-[var(--color-line)]">
         <div className="container-page flex flex-wrap items-center justify-between gap-2 py-5 text-xs text-[var(--color-muted)]">
-          <p>© {new Date().getFullYear()} Ziro. Built for career readiness.</p>
+          <p>© {new Date().getFullYear()} SkillGraph.AI. Built for career readiness.</p>
           <p>Made with FastAPI · Next.js</p>
         </div>
       </div>

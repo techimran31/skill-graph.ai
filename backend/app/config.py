@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Ziro LMS API"
+    app_name: str = "SkillGraph.AI LMS API"
     environment: str = "development"
     database_url: str = "sqlite:///./lms.db"
     secret_key: str = "change-me"

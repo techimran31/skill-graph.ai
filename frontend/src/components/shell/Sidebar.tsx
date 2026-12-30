@@ -29,7 +29,7 @@ const GROUPS: Group[] = [
       { label: "AI Career Coach", href: "/agent-studio?agent=career-ai", icon: "sparkles" },
       { label: "Career Progress", href: "/dashboard#progress", icon: "trending" },
       { label: "Skill Passport", href: "/skill-passport", icon: "idcard" },
-      { label: "Ziro Points", href: "/dashboard#ziro-points", icon: "coins", pointsBadge: true },
+      { label: "SkillGraph Points", href: "/dashboard#ziro-points", icon: "coins", pointsBadge: true },
       { label: "Refer & Earn ₹2500", href: "/contact", icon: "users" },
     ],
   },
@@ -38,7 +38,7 @@ const GROUPS: Group[] = [
     items: [
       { label: "Zaara English", href: "/agent-studio?agent=zaara", icon: "languages", badge: "1/day" },
       { label: "Aptitude Practice", href: "/assessments", icon: "brain", badge: "1/day" },
-      { label: "Ziro Lab", href: "/zilolab", icon: "flask", badge: "1/day" },
+      { label: "SkillGraph Lab", href: "/zilolab", icon: "flask", badge: "1/day" },
       { label: "AI Mentors", href: "/agent-studio", icon: "bot" },
       { label: "AI Tools", href: "/pricing", icon: "zap", locked: true },
     ],
@@ -60,7 +60,7 @@ const GROUPS: Group[] = [
       { label: "BuildAI Projects", href: "/programs/buildai", icon: "rocket" },
       { label: "Resume AI", href: "/resume", icon: "file" },
       { label: "Agent Studio", href: "/agent-studio", icon: "bot" },
-      { label: "Ziro Workspace", href: "/ziroworkspace", icon: "briefcase" },
+      { label: "SkillGraph Workspace", href: "/ziroworkspace", icon: "briefcase" },
     ],
   },
   {
@@ -70,7 +70,7 @@ const GROUPS: Group[] = [
       { label: "Book Mentor 1:1", href: "/contact", icon: "message" },
       { label: "Monthly Reviews", href: "/contact", icon: "calendar" },
       { label: "Help Center", href: "/contact", icon: "headphones" },
-      { label: "How to Use Ziro", href: "/about", icon: "compass" },
+      { label: "How to Use SkillGraph.AI", href: "/about", icon: "compass" },
     ],
   },
 ];

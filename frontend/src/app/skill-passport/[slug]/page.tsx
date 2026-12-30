@@ -19,7 +19,7 @@ export default function PublicPassportPage() {
     return (
       <div className="container-page py-16">
         <ErrorNote message={passport.error ?? "Passport not found"} />
-        <div className="mt-4"><ButtonLink href="/" variant="ghost">Back to Ziro</ButtonLink></div>
+        <div className="mt-4"><ButtonLink href="/" variant="ghost">Back to SkillGraph.AI</ButtonLink></div>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export default function PublicPassportPage() {
         </div>
 
         <p className="mt-8 text-center text-xs text-[var(--color-muted)]">
-          Powered by <Link href="/" className="font-semibold text-violet-700">Ziro</Link> — assessments, AI evaluation and verified readiness.
+          Powered by <Link href="/" className="font-semibold text-violet-700">SkillGraph.AI</Link> — assessments, AI evaluation and verified readiness.
         </p>
       </div>
     </div>

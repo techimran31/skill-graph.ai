@@ -47,7 +47,7 @@ export default function ZiroLearnPage() {
     <Protected>
       <div className="container-page py-8">
         <PageHeader
-          title="ZiroLearn"
+          title="SkillGraph Learn"
           description="Courses, drills and portfolio projects ranked by the exact skills holding your role fit back."
         >
           <ButtonLink href="/role-fit" variant="ghost">Review gaps</ButtonLink>

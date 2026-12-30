@@ -15,7 +15,7 @@ class Course(Base):
     skill: Mapped[str] = mapped_column(String(100), index=True)
     level: Mapped[str] = mapped_column(String(20), default="beginner")  # beginner | intermediate | advanced
     kind: Mapped[str] = mapped_column(String(30), default="course")  # course | practice | project
-    provider: Mapped[str] = mapped_column(String(100), default="ZiroLearn")
+    provider: Mapped[str] = mapped_column(String(100), default="SkillGraph Learn")
     url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     duration_hours: Mapped[int] = mapped_column(Integer, default=4)
     description: Mapped[str] = mapped_column(Text, default="")

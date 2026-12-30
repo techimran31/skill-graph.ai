@@ -1,6 +1,6 @@
 import { Badge, ButtonLink, Card, SectionHeading } from "@/components/common";
 
-export const metadata = { title: "Internship — Ziro" };
+export const metadata = { title: "Internship — SkillGraph.AI" };
 
 const tracks = [
   {
@@ -55,7 +55,7 @@ export default function InternshipPage() {
                 "Student or recent graduate",
                 "Completed at least the technical assessment",
                 "Skill Passport readiness ≥ 60% for the target role",
-                "One published project in ZiroWorkspace",
+                "One published project in SkillGraph Workspace",
               ].map((item) => (
                 <li key={item} className="flex gap-2">
                   <span className="text-emerald-400">✓</span>

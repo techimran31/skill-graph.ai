@@ -44,9 +44,9 @@ export function WhatsNewBanner() {
           <Icon name="sparkles" className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <p className="text-[15px] font-bold text-slate-900">🎉 New Ways to Earn Ziro Points</p>
+          <p className="text-[15px] font-bold text-slate-900">🎉 New Ways to Earn SkillGraph Points</p>
           <p className="mt-1 text-[13px] text-slate-600">
-            We just wired up more activities into the Ziro Points economy. Earn ZP by:
+            We just wired up more activities into the SkillGraph Points economy. Earn ZP by:
           </p>
           <div className="mt-3 grid gap-x-10 gap-y-1.5 sm:grid-cols-2">
             {[
@@ -55,7 +55,7 @@ export function WhatsNewBanner() {
               "Using Zaara",
               "Completing Recording Quizzes",
               "Maintaining Attendance",
-              "Practicing in ZiroLab",
+              "Practicing in SkillGraph Lab",
             ].map((item) => (
               <p key={item} className="flex items-center gap-2 text-[13px] text-slate-700">
                 <span className="h-1 w-1 rounded-full bg-amber-500" />
@@ -158,7 +158,7 @@ export function CoachCard({ plan }: { plan: Plan | null }) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-violet-700">
-                  ZiroDaily · AI Career Coach
+                  SkillGraph Daily · AI Career Coach
                 </p>
                 <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-700">
                   Personalized
@@ -195,7 +195,7 @@ export function CoachCard({ plan }: { plan: Plan | null }) {
               style={{ width: `${percent}%` }}
             />
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">Top 5 progress · based on verified Ziro activity</p>
+          <p className="mt-2 text-[11px] text-slate-500">Top 5 progress · based on verified SkillGraph.AI activity</p>
         </div>
 
         <div className="flex flex-col">
@@ -240,7 +240,7 @@ export function CoachCard({ plan }: { plan: Plan | null }) {
 /* ------------------------------------------------------------------ */
 
 const SHORTCUTS = [
-  { label: "Ask Ziro AI", href: "/agent-studio", icon: "message", bg: "bg-violet-100", fg: "text-violet-600" },
+  { label: "Ask SkillGraph AI", href: "/agent-studio", icon: "message", bg: "bg-violet-100", fg: "text-violet-600" },
   { label: "Career Vault", href: "/ziroworkspace", icon: "file", bg: "bg-indigo-100", fg: "text-indigo-600" },
   { label: "Assessments", href: "/assessments", icon: "list", bg: "bg-sky-100", fg: "text-sky-600" },
   { label: "Projects", href: "/ziroworkspace", icon: "rocket", bg: "bg-orange-100", fg: "text-orange-600" },
@@ -310,7 +310,7 @@ export function HackHub({
     <section id="hackathons" className="scroll-mt-24">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500">Ziro HackHub</p>
+          <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500">SkillGraph HackHub</p>
           <h2 className="mt-1 text-[20px] font-semibold tracking-tight">Hackathons for you</h2>
         </div>
         <Link href="/internship" className="flex items-center gap-1 text-[12.5px] font-semibold text-orange-600 hover:underline">
@@ -442,7 +442,7 @@ export function Rewards({ points }: { points: Points | null }) {
   return (
     <section id="ziro-points" className="scroll-mt-24">
       <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500">Rewards</p>
-      <h2 className="mt-1 text-[20px] font-semibold tracking-tight">Ziro Points</h2>
+      <h2 className="mt-1 text-[20px] font-semibold tracking-tight">SkillGraph Points</h2>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/60 px-5 py-3.5">
         <p className="text-[13px] text-slate-700">
@@ -474,7 +474,7 @@ export function Rewards({ points }: { points: Points | null }) {
               <Icon name="coins" className="h-[18px] w-[18px]" />
             </span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/80">Ziro Wallet</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/80">SkillGraph Wallet</p>
               <p className="text-[11.5px] text-white/70">from {points?.tier.min ?? 0} ZP</p>
             </div>
           </div>
@@ -634,7 +634,7 @@ export function Rewards({ points }: { points: Points | null }) {
               <span>
                 <span className="block text-[13px] font-semibold">Explore ZP Uses</span>
                 <span className="block text-[11px] text-slate-500">
-                  Use ZP for Ziro access and available AI-powered tools.
+                  Use ZP for SkillGraph.AI access and available AI-powered tools.
                 </span>
               </span>
             </Link>

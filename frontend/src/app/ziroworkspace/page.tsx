@@ -88,7 +88,7 @@ export default function ZiroWorkspacePage() {
     <Protected>
       <div className="container-page py-8">
         <PageHeader
-          title="ZiroWorkspace"
+          title="SkillGraph Workspace"
           description={`Portfolio projects for ${user?.full_name.split(" ")[0]} — the work you show recruiters lives here.`}
         >
           <Badge tone="brand">{done}/{allTasks.length} tasks done</Badge>
