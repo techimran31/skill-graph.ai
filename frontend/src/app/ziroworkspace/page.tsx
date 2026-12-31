@@ -2,170 +2,198 @@
 
 import { useEffect, useState } from "react";
 import { Protected } from "@/components/common/Protected";
-import { Badge, Button, Card, PageHeader, ProgressBar, SectionHeading } from "@/components/common";
+import { Badge, Button, ButtonLink, Card, PageHeader, ProgressBar, Spinner } from "@/components/common";
 import { useAuth } from "@/context/AuthContext";
+import { useApi } from "@/hooks/useApi";
+import { codingService, ecosystemService, type UserProjectItem } from "@/services";
+import { cn } from "@/utils";
 
-type Task = { id: string; title: string; done: boolean };
-type Project = { id: string; title: string; role: string; description: string; tasks: Task[] };
-
-const STORAGE_KEY = "ziro.workspace.v1";
-
-const starter: Project[] = [
-  {
-    id: "p1",
-    title: "Retail analytics dashboard",
-    role: "Data Analyst",
-    description: "Build a weekly sales dashboard with cohort and category breakdowns.",
-    tasks: [
-      { id: "t1", title: "Model the star schema in SQL", done: false },
-      { id: "t2", title: "Build 4 dashboard views", done: false },
-      { id: "t3", title: "Write an insight summary with metrics", done: false },
-    ],
-  },
-  {
-    id: "p2",
-    title: "Churn prediction service",
-    role: "Data Scientist",
-    description: "Train a churn model and expose it behind a FastAPI endpoint.",
-    tasks: [
-      { id: "t1", title: "EDA + feature shortlist", done: false },
-      { id: "t2", title: "Train and validate baseline models", done: false },
-      { id: "t3", title: "Serve predictions via API", done: false },
-    ],
-  },
-];
-
-export default function ZiroWorkspacePage() {
+export default function SkillGraphWorkspacePage() {
   const { user } = useAuth();
-  const [projects, setProjects] = useState<Project[]>(starter);
-  const [loaded, setLoaded] = useState(false);
-  const [newTask, setNewTask] = useState<Record<string, string>>({});
+  const projects = useApi(ecosystemService.projects, []);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [notes, setNotes] = useState("");
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [code, setCode] = useState("def solve(n):\n    return n * n\n\nprint(solve(7))");
+  const [runOut, setRunOut] = useState<string>("");
+  const [running, setRunning] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
+
+  const items = projects.data ?? [];
+  const active: UserProjectItem | undefined = items.find((p) => p.id === activeId) ?? items[0];
 
   useEffect(() => {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      try {
-        setProjects(JSON.parse(raw));
-      } catch {
-        /* ignore corrupt storage */
-      }
+    if (active) {
+      setActiveId(active.id);
+      setNotes(active.notes ?? "");
     }
-    setLoaded(true);
-  }, []);
+  }, [active?.id]);
 
-  useEffect(() => {
-    if (loaded) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-  }, [projects, loaded]);
-
-  function toggle(projectId: string, taskId: string) {
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === projectId
-          ? { ...p, tasks: p.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)) }
-          : p,
-      ),
-    );
+  async function toggleTask(taskId: string) {
+    if (!active) return;
+    const nextTasks = active.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
+    await ecosystemService.updateProject(active.id, { tasks: nextTasks });
+    await projects.refetch();
   }
 
-  function addTask(projectId: string) {
-    const title = (newTask[projectId] ?? "").trim();
-    if (!title) return;
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === projectId
-          ? { ...p, tasks: [...p.tasks, { id: crypto.randomUUID(), title, done: false }] }
-          : p,
-      ),
-    );
-    setNewTask((prev) => ({ ...prev, [projectId]: "" }));
+  async function addTask(e: React.FormEvent) {
+    e.preventDefault();
+    if (!active || !newTaskTitle.trim()) return;
+    const nextTasks = [
+      ...active.tasks,
+      { id: crypto.randomUUID(), title: newTaskTitle.trim(), done: false },
+    ];
+    await ecosystemService.updateProject(active.id, { tasks: nextTasks });
+    setNewTaskTitle("");
+    await projects.refetch();
   }
 
-  const allTasks = projects.flatMap((p) => p.tasks);
-  const done = allTasks.filter((t) => t.done).length;
-  const percent = allTasks.length ? Math.round((done / allTasks.length) * 100) : 0;
+  async function saveNotes() {
+    if (!active) return;
+    setSavingNotes(true);
+    try {
+      await ecosystemService.updateProject(active.id, { notes });
+      await projects.refetch();
+    } finally {
+      setSavingNotes(false);
+    }
+  }
+
+  async function runCode() {
+    setRunning(true);
+    try {
+      const res = await codingService.run(code);
+      setRunOut(res.stdout || res.stderr || "Executed with no output.");
+    } catch (err) {
+      setRunOut(err instanceof Error ? err.message : "Execution error");
+    } finally {
+      setRunning(false);
+    }
+  }
 
   return (
     <Protected>
       <div className="container-page py-8">
         <PageHeader
           title="SkillGraph Workspace"
-          description={`Portfolio projects for ${user?.full_name.split(" ")[0]} — the work you show recruiters lives here.`}
+          description={`Personal development workspace for ${user?.full_name.split(" ")[0]} — manage project tasks, notes, and code in one place.`}
         >
-          <Badge tone="brand">{done}/{allTasks.length} tasks done</Badge>
+          <ButtonLink href="/zilolab" variant="ghost">
+            SkillGraph Lab
+          </ButtonLink>
+          <ButtonLink href="/buildai-projects" variant="brand">
+            BuildAI Projects
+          </ButtonLink>
         </PageHeader>
 
-        <Card className="mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold">Portfolio progress</p>
-              <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                Completing a project gives you concrete, quantified talking points for interviews.
-              </p>
-            </div>
-            <span className="text-2xl font-semibold tabular-nums">{percent}%</span>
-          </div>
-          <ProgressBar value={percent} className="mt-3" />
-        </Card>
+        {projects.loading && <Spinner label="Loading workspace…" />}
 
-        <SectionHeading eyebrow="Projects" title="Active work" />
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          {projects.map((project) => {
-            const projectDone = project.tasks.filter((t) => t.done).length;
-            return (
-              <Card key={project.id}>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold">{project.title}</p>
-                    <p className="mt-0.5 text-xs text-[var(--color-muted)]">{project.role}</p>
-                  </div>
-                  <Badge tone={projectDone === project.tasks.length ? "success" : "neutral"}>
-                    {projectDone}/{project.tasks.length}
-                  </Badge>
+        <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
+          {/* Project Switcher */}
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Workspace Projects</p>
+            {items.map((proj) => (
+              <button
+                key={proj.id}
+                type="button"
+                onClick={() => {
+                  setActiveId(proj.id);
+                  setNotes(proj.notes ?? "");
+                }}
+                className={cn(
+                  "w-full rounded-xl border p-3 text-left transition",
+                  active?.id === proj.id
+                    ? "border-violet-500 bg-violet-50/70"
+                    : "border-slate-200 bg-white hover:border-violet-300",
+                )}
+              >
+                <p className="text-sm font-semibold text-slate-900">{proj.title}</p>
+                <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
+                  <span>{proj.category}</span>
+                  <span>{proj.progress}%</span>
                 </div>
-                <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">{project.description}</p>
-                <ul className="mt-3 space-y-1.5">
-                  {project.tasks.map((task) => (
-                    <li key={task.id}>
-                      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg px-1 py-1 text-sm hover:bg-slate-50">
-                        <input
-                          type="checkbox"
-                          checked={task.done}
-                          onChange={() => toggle(project.id, task.id)}
-                          className="mt-0.5 accent-violet-600"
-                        />
-                        <span className={task.done ? "text-slate-400 line-through" : "text-slate-700"}>
-                          {task.title}
-                        </span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-3 flex gap-2">
-                  <input
-                    value={newTask[project.id] ?? ""}
-                    onChange={(e) => setNewTask((prev) => ({ ...prev, [project.id]: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") addTask(project.id);
-                    }}
-                    placeholder="Add a task…"
-                    className="input py-1.5 text-sm"
-                  />
-                  <Button variant="ghost" size="sm" onClick={() => addTask(project.id)}>
-                    Add
-                  </Button>
+                <ProgressBar value={proj.progress} className="mt-1.5" />
+              </button>
+            ))}
+          </div>
+
+          {active && (
+            <div className="space-y-5">
+              <Card>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-semibold text-slate-900">{active.title}</h2>
+                    <p className="text-xs text-slate-500">{active.description}</p>
+                  </div>
+                  <Badge tone="brand">{active.progress}% Complete</Badge>
+                </div>
+
+                <div className="mt-4 grid gap-5 md:grid-cols-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Task Management</p>
+                    <ul className="mt-2 space-y-2">
+                      {active.tasks.map((t) => (
+                        <li key={t.id}>
+                          <label className="flex cursor-pointer items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={t.done}
+                              onChange={() => toggleTask(t.id)}
+                              className="h-4 w-4 accent-violet-600"
+                            />
+                            <span className={t.done ? "line-through text-slate-400" : "text-slate-700"}>{t.title}</span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                    <form onSubmit={addTask} className="mt-3 flex gap-2">
+                      <input
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        placeholder="Add task…"
+                        className="input flex-1 text-xs"
+                      />
+                      <Button type="submit" size="sm" variant="ghost">Add</Button>
+                    </form>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Learning &amp; Dev Notes</p>
+                    <textarea
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Write architecture notes, commands, or learnings…"
+                      className="input mt-2 min-h-32 text-xs"
+                    />
+                    <Button size="sm" variant="brand" className="mt-2" onClick={saveNotes} disabled={savingNotes}>
+                      {savingNotes ? "Saving…" : "Save Notes"}
+                    </Button>
+                  </div>
                 </div>
               </Card>
-            );
-          })}
-        </div>
 
-        <Card className="mt-6 bg-[var(--color-ink)] text-white">
-          <p className="font-semibold">Ship → document → share</p>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-300">
-            Each finished project should end with a public write-up: the problem, your approach, the data, and the
-            measurable outcome. Attach that link to your Skill Passport before applying.
-          </p>
-        </Card>
+              <Card>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-semibold">Quick Scratchpad Code Editor (Python)</h3>
+                  <Button size="sm" variant="brand" onClick={runCode} disabled={running}>
+                    {running ? "Running…" : "Run Code"}
+                  </Button>
+                </div>
+                <textarea
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  spellCheck={false}
+                  className="input mt-3 min-h-40 font-mono text-xs"
+                />
+                {runOut && (
+                  <pre className="mt-3 rounded-xl bg-slate-900 p-3 font-mono text-xs text-emerald-300">
+                    {runOut}
+                  </pre>
+                )}
+              </Card>
+            </div>
+          )}
+        </div>
       </div>
     </Protected>
   );

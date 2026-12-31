@@ -54,12 +54,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex flex-col items-center gap-1 pt-4">
               {[
                 { icon: "grid", href: "/dashboard", label: "Dashboard" },
-                { icon: "sparkles", href: "/agent-studio", label: "AI Coach" },
-                { icon: "target", href: "/role-fit", label: "Role fit" },
-                { icon: "list", href: "/assessments", label: "Assessments" },
-                { icon: "graduation", href: "/zirolearn", label: "Learn" },
-                { icon: "idcard", href: "/skill-passport", label: "Passport" },
-                { icon: "briefcase", href: "/auto-apply", label: "Jobs" },
+                { icon: "route", href: "/my-path", label: "My Path" },
+                { icon: "brain", href: "/practice/aptitude", label: "Aptitude Practice" },
+                { icon: "flask", href: "/zilolab", label: "SkillGraph Lab" },
+                { icon: "target", href: "/role-fit", label: "RoleFit Exams" },
+                { icon: "idcard", href: "/skill-passport", label: "Skill Passport" },
+                { icon: "rocket", href: "/buildai-projects", label: "BuildAI Projects" },
+                { icon: "search", href: "/careerpilot/job-finder", label: "JobFinder Agent" },
               ].map((item) => (
                 <Link
                   key={item.label}
@@ -100,14 +101,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="min-w-0 flex-1">{children}</div>
       </div>
-
-      <Link
-        href="/contact"
-        className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-violet-700 px-4 py-3 text-[13px] font-semibold text-white shadow-[0_10px_30px_-8px_rgba(109,40,217,0.7)] transition hover:bg-violet-800"
-      >
-        <Icon name="headphones" className="h-4 w-4" />
-        Any technical issue?
-      </Link>
     </div>
   );
 }

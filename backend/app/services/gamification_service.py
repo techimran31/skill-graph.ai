@@ -24,14 +24,14 @@ TIERS = [
 POINTS = {"assessment": 5, "coding": 10, "course": 15, "application": 3, "communication": 5}
 
 EARN_METHODS = [
-    {"key": "zaara", "label": "Zaara Speaking Practice", "desc": "Score-tiered reward: 1-10 ZP per completed session", "points": "1-10 ZP · max 3/day", "href": "/agent-studio?agent=zaara"},
-    {"key": "assignment", "label": "Submit an Assignment", "desc": "Once per assignment", "points": "+5 ZP", "href": "/zirolearn"},
-    {"key": "rolefit", "label": "Role Fit Exam", "desc": "Once per exam", "points": "+25 ZP", "href": "/role-fit"},
-    {"key": "ayan", "label": "Ayan Mock Interview", "desc": "Per interview", "points": "5-25 ZP", "href": "/agent-studio?agent=ayan"},
-    {"key": "zilolab", "label": "SkillGraph Lab Practice", "desc": "Per submission", "points": "Up to 50 ZP / day", "href": "/zilolab"},
-    {"key": "aptitude", "label": "Daily Aptitude Set", "desc": "Once daily", "points": "5 ZP / day", "href": "/assessments"},
-    {"key": "quiz", "label": "Recording Quiz", "desc": "Once daily", "points": "5 ZP / day", "href": "/zirolearn"},
-    {"key": "attendance", "label": "Attendance Milestones", "desc": "Attendance milestone", "points": "10 / 25 / 150 ZP", "href": "/dashboard"},
+    {"key": "mock_interview", "label": "MockInterview Agent", "desc": "Score-tiered reward per completed mock interview", "points": "5-25 ZP", "href": "/careerpilot/mock-interview"},
+    {"key": "assignment", "label": "Complete Learning Module", "desc": "Complete a module in My Path", "points": "+15 ZP", "href": "/my-path"},
+    {"key": "rolefit", "label": "RoleFit Exam", "desc": "Once per role exam", "points": "+25 ZP", "href": "/role-fit"},
+    {"key": "buildai", "label": "BuildAI Project Milestone", "desc": "Complete project milestones", "points": "10-30 ZP", "href": "/buildai-projects"},
+    {"key": "zilolab", "label": "SkillGraph Lab Practice", "desc": "Per coding submission", "points": "Up to 50 ZP / day", "href": "/zilolab"},
+    {"key": "aptitude", "label": "Aptitude Practice Set", "desc": "Once daily", "points": "5 ZP / day", "href": "/practice/aptitude"},
+    {"key": "referral", "label": "Refer & Earn ₹2500", "desc": "Invite friends to SkillGraph.AI", "points": "+100 ZP", "href": "/refer-earn"},
+    {"key": "attendance", "label": "Learning Streak Milestones", "desc": "7 / 14 / 30 day streaks", "points": "10 / 25 / 150 ZP", "href": "/dashboard"},
 ]
 
 

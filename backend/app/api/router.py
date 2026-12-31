@@ -6,6 +6,7 @@ from app.modules.assessments.router import router as assessments_router
 from app.modules.authentication.router import router as auth_router
 from app.modules.coding.router import router as coding_router
 from app.modules.communication.router import router as communication_router
+from app.modules.ecosystem.router import router as ecosystem_router
 from app.modules.gamification.router import router as gamification_router
 from app.modules.jobs.router import router as jobs_router
 from app.modules.learning.router import router as learning_router
@@ -35,5 +36,6 @@ for module_router in (
     notifications_router,
     gamification_router,
     mentors_router,
+    ecosystem_router,
 ):
     api_router.include_router(module_router)

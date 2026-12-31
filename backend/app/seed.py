@@ -10,6 +10,90 @@ from app.models.learning import Course
 
 ROLES = [
     {
+        "slug": "ai-developer",
+        "title": "AI Developer",
+        "description": "Build intelligent applications with Python, LLMs, prompt engineering, RAG pipelines, and AI APIs.",
+        "avg_salary": "₹10-22 LPA",
+        "required_skills": {
+            "python": {"level": 85, "weight": 2.0},
+            "nlp": {"level": 80, "weight": 2.0},
+            "backend": {"level": 75, "weight": 1.5},
+            "cloud": {"level": 65, "weight": 1.0},
+            "problem_solving": {"level": 75, "weight": 1.2},
+            "communication": {"level": 65, "weight": 0.8},
+        },
+    },
+    {
+        "slug": "ai-engineer",
+        "title": "AI Engineer",
+        "description": "Design and deploy machine learning, deep learning, RAG, multi-agent systems, and MLOps pipelines.",
+        "avg_salary": "₹14-28 LPA",
+        "required_skills": {
+            "python": {"level": 90, "weight": 2.0},
+            "machine_learning": {"level": 85, "weight": 2.0},
+            "deep_learning": {"level": 80, "weight": 1.8},
+            "nlp": {"level": 80, "weight": 1.5},
+            "cloud": {"level": 75, "weight": 1.2},
+            "backend": {"level": 70, "weight": 1.0},
+        },
+    },
+    {
+        "slug": "data-analytics",
+        "title": "Data Analytics",
+        "description": "Transform business data into actionable insights using Python, SQL, Excel, Power BI, and Pandas.",
+        "avg_salary": "₹6-12 LPA",
+        "required_skills": {
+            "sql": {"level": 85, "weight": 2.0},
+            "excel": {"level": 80, "weight": 1.5},
+            "data_visualization": {"level": 80, "weight": 1.8},
+            "pandas": {"level": 75, "weight": 1.5},
+            "statistics": {"level": 70, "weight": 1.5},
+            "python": {"level": 65, "weight": 1.0},
+        },
+    },
+    {
+        "slug": "data-science",
+        "title": "Data Science",
+        "description": "Master statistics, EDA, feature engineering, supervised & unsupervised ML, and deep learning.",
+        "avg_salary": "₹10-22 LPA",
+        "required_skills": {
+            "python": {"level": 85, "weight": 2.0},
+            "statistics": {"level": 85, "weight": 2.0},
+            "machine_learning": {"level": 80, "weight": 2.0},
+            "pandas": {"level": 80, "weight": 1.5},
+            "deep_learning": {"level": 70, "weight": 1.2},
+            "sql": {"level": 70, "weight": 1.0},
+        },
+    },
+    {
+        "slug": "python-full-stack-developer",
+        "title": "Python Full Stack Developer",
+        "description": "Build scalable web apps using Python, Django/FastAPI, React.js, REST APIs, and SQL/NoSQL.",
+        "avg_salary": "₹8-18 LPA",
+        "required_skills": {
+            "python": {"level": 85, "weight": 2.0},
+            "javascript": {"level": 80, "weight": 1.8},
+            "backend": {"level": 85, "weight": 2.0},
+            "sql": {"level": 75, "weight": 1.2},
+            "git": {"level": 75, "weight": 1.0},
+            "cloud": {"level": 65, "weight": 1.0},
+        },
+    },
+    {
+        "slug": "java-full-stack-developer",
+        "title": "Java Full Stack Developer",
+        "description": "Architect enterprise applications with Core & Advanced Java, Spring Boot, Hibernate, React.js, and MySQL.",
+        "avg_salary": "₹8-18 LPA",
+        "required_skills": {
+            "backend": {"level": 85, "weight": 2.0},
+            "javascript": {"level": 80, "weight": 1.5},
+            "sql": {"level": 80, "weight": 1.5},
+            "problem_solving": {"level": 80, "weight": 1.5},
+            "git": {"level": 75, "weight": 1.0},
+            "communication": {"level": 65, "weight": 0.8},
+        },
+    },
+    {
         "slug": "data-analyst",
         "title": "Data Analyst",
         "description": "Turn raw data into decisions with SQL, spreadsheets and dashboards.",
@@ -202,6 +286,46 @@ ASSESSMENTS = [
 def _jobs() -> list[dict]:
     return [
         {
+            "title": "AI Developer",
+            "company": "PromptCraft Labs",
+            "location": "Bengaluru (Hybrid)",
+            "job_type": "full_time",
+            "role_slug": "ai-developer",
+            "required_skills": ["python", "nlp", "backend", "cloud"],
+            "salary": "₹12-20 LPA",
+            "description": "Build LLM-powered applications, RAG workflows, and AI APIs in production.",
+        },
+        {
+            "title": "AI Engineer",
+            "company": "NeuralGrid AI",
+            "location": "Remote",
+            "job_type": "full_time",
+            "role_slug": "ai-engineer",
+            "required_skills": ["python", "machine_learning", "deep_learning", "nlp", "cloud"],
+            "salary": "₹16-28 LPA",
+            "description": "Architect multi-agent systems, fine-tune models, and manage MLOps pipelines.",
+        },
+        {
+            "title": "Python Full Stack Developer",
+            "company": "CloudScale Systems",
+            "location": "Hyderabad",
+            "job_type": "full_time",
+            "role_slug": "python-full-stack-developer",
+            "required_skills": ["python", "javascript", "backend", "sql", "git"],
+            "salary": "₹9-16 LPA",
+            "description": "Develop React.js frontends and FastAPI/Django microservices.",
+        },
+        {
+            "title": "Java Full Stack Developer",
+            "company": "FinCore Tech",
+            "location": "Pune",
+            "job_type": "full_time",
+            "role_slug": "java-full-stack-developer",
+            "required_skills": ["backend", "javascript", "sql", "git", "problem_solving"],
+            "salary": "₹9-17 LPA",
+            "description": "Build Spring Boot REST APIs, Hibernate/JPA data layers, and React UIs.",
+        },
+        {
             "title": "Junior Data Analyst",
             "company": "Nimbus Retail",
             "location": "Bengaluru (Hybrid)",
@@ -265,12 +389,14 @@ def _jobs() -> list[dict]:
 
 
 def seed(db: Session) -> None:
-    if db.scalar(select(CareerRole).limit(1)) is None:
-        for role in ROLES:
+    existing_roles = {r.slug for r in db.scalars(select(CareerRole)).all()}
+    for role in ROLES:
+        if role["slug"] not in existing_roles:
             db.add(CareerRole(**role))
 
-    if db.scalar(select(Course).limit(1)) is None:
-        for title, skill, level, kind, hours, description in COURSES:
+    existing_courses = {c.title for c in db.scalars(select(Course)).all()}
+    for title, skill, level, kind, hours, description in COURSES:
+        if title not in existing_courses:
             db.add(
                 Course(
                     title=title,
@@ -279,12 +405,13 @@ def seed(db: Session) -> None:
                     kind=kind,
                     duration_hours=hours,
                     description=description,
-                    url=f"/zirolearn/{title.lower().replace(' ', '-').replace('&', 'and')}",
+                    url=f"/my-path?skill={skill}",
                 )
             )
 
-    if db.scalar(select(Assessment).limit(1)) is None:
-        for spec in ASSESSMENTS:
+    existing_assessments = {a.title for a in db.scalars(select(Assessment)).all()}
+    for spec in ASSESSMENTS:
+        if spec["title"] not in existing_assessments:
             assessment = Assessment(
                 title=spec["title"],
                 type=spec["type"],
@@ -313,8 +440,9 @@ def seed(db: Session) -> None:
                     )
                 )
 
-    if db.scalar(select(Job).limit(1)) is None:
-        for job in _jobs():
+    existing_jobs = {(j.title, j.company) for j in db.scalars(select(Job)).all()}
+    for job in _jobs():
+        if (job["title"], job["company"]) not in existing_jobs:
             db.add(Job(**job))
 
     db.commit()

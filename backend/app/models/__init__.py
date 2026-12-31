@@ -2,6 +2,13 @@
 
 from app.models.assessment import Assessment, AssessmentAttempt, Question
 from app.models.career import CareerRole
+from app.models.ecosystem import (
+    CustomAgent,
+    LinkedInAnalysis,
+    PathModuleProgress,
+    Referral,
+    UserProject,
+)
 from app.models.job import Application, Job
 from app.models.learning import Course, Enrollment
 from app.models.mentor import MentorSession
@@ -17,13 +24,18 @@ __all__ = [
     "CareerRole",
     "ContactMessage",
     "Course",
+    "CustomAgent",
     "Enrollment",
     "Job",
+    "LinkedInAnalysis",
     "MentorSession",
     "Notification",
+    "PathModuleProgress",
     "Payment",
     "Question",
+    "Referral",
     "SkillScore",
     "StudentProfile",
     "User",
+    "UserProject",
 ]

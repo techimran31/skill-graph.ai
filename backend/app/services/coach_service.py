@@ -48,7 +48,7 @@ def daily_plan(db: Session, user: User) -> dict:
                 "id": "close-gap",
                 "label": f"Close your {gap['skill'].replace('_', ' ')} gap",
                 "hint": f"{gap['current']:.0f} → {gap['required']:.0f} required",
-                "href": "/zirolearn",
+                "href": "/my-path",
                 "done": bool(enrollments_48h),
             }
         )
@@ -56,8 +56,8 @@ def daily_plan(db: Session, user: User) -> dict:
         tasks.append(
             {
                 "id": "take-assessment",
-                "label": "Take a baseline assessment",
-                "hint": "Unlocks role fit and your passport",
+                "label": "Take a baseline skill assessment",
+                "hint": "Unlocks role fit and your Skill Passport",
                 "href": "/assessments",
                 "done": bool(attempts_24h),
             }
@@ -66,9 +66,9 @@ def daily_plan(db: Session, user: User) -> dict:
     tasks.append(
         {
             "id": "aptitude",
-            "label": "Sharpen your problem-solving skills",
+            "label": "Sharpen your aptitude & reasoning",
             "hint": "One timed aptitude set",
-            "href": "/assessments",
+            "href": "/practice/aptitude",
             "done": any(
                 getattr(a, "assessment_id", None) and a.assessment.type == "aptitude"
                 for a in attempts_24h
@@ -89,9 +89,9 @@ def daily_plan(db: Session, user: User) -> dict:
     tasks.append(
         {
             "id": "communication",
-            "label": "Build your speaking confidence today",
-            "hint": "Zaara English practice",
-            "href": "/agent-studio?agent=zaara",
+            "label": "Practice a Mock Interview session",
+            "hint": "CareerPilot MockInterview Agent",
+            "href": "/careerpilot/mock-interview",
             "done": any(a.assessment.type == "communication" for a in attempts_24h)
             if attempts_24h
             else False,
@@ -101,8 +101,8 @@ def daily_plan(db: Session, user: User) -> dict:
         {
             "id": "apply",
             "label": "Apply to a matched role",
-            "hint": "70%+ match jobs only",
-            "href": "/auto-apply",
+            "hint": "JobFinder Agent · 70%+ match",
+            "href": "/careerpilot/job-finder",
             "done": bool(applications_48h),
         }
     )

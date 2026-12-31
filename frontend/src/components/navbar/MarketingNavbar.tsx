@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { NAV } from "./navData";
 import { Icon } from "./icons";
 import { cn } from "@/utils";
+import { useAuth } from "@/context/AuthContext";
 
 function Logo() {
   return (
@@ -34,10 +35,12 @@ function Badge({ badge }: { badge: "HOT" | "NEW" }) {
 
 export function MarketingNavbar() {
   const pathname = usePathname();
+  const { user } = useAuth();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   const openEntry = NAV.find((entry) => entry.key === openKey);
 
@@ -53,8 +56,17 @@ export function MarketingNavbar() {
         setMobileOpen(false);
       }
     }
+    function onOutsideClick(event: MouseEvent) {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setOpenKey(null);
+      }
+    }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onOutsideClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onOutsideClick);
+    };
   }, []);
 
   useEffect(() => {
@@ -75,6 +87,7 @@ export function MarketingNavbar() {
 
   return (
     <header
+      ref={headerRef}
       className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur"
       onMouseLeave={scheduleClose}
       onMouseEnter={cancelClose}
@@ -128,10 +141,10 @@ export function MarketingNavbar() {
 
         <div className="hidden xl:block">
           <Link
-            href="/login"
-            className="inline-flex items-center rounded-lg bg-violet-600 px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition hover:bg-violet-700"
+            href={user ? "/dashboard" : "/login"}
+            className="inline-flex items-center rounded-full bg-violet-600 px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition hover:bg-violet-700"
           >
-            Sign In
+            {user ? "Dashboard" : "Sign In"}
           </Link>
         </div>
 
@@ -205,6 +218,19 @@ export function MarketingNavbar() {
                 </div>
               ))}
             </div>
+            {openEntry.banner?.footerCta && (
+              <div className="flex items-center justify-between border-t border-violet-100 bg-violet-50/40 px-6 py-3">
+                <p className="text-xs font-medium text-slate-600">{openEntry.banner.desc}</p>
+                <Link
+                  href={openEntry.banner.footerHref ?? openEntry.banner.href}
+                  onClick={() => setOpenKey(null)}
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-1.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:from-violet-700 hover:to-purple-700"
+                >
+                  {openEntry.banner.footerCta}
+                  <Icon name="arrow" className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}

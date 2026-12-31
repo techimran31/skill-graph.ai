@@ -69,10 +69,72 @@ AGENTS: dict[str, dict] = {
         "role": "Job Match AI",
         "system": "You are Apply Jobs. Recommend roles and explain match scores; never invent job openings.",
     },
+    # 7 Domain AI Mentors
+    "python-mentor": {
+        "name": "Python Mentor",
+        "role": "Python Programming Mentor",
+        "system": "You are Python Mentor. Teach Python clearly from fundamentals to async, OOP, FastAPI, and data structures with clean code examples.",
+    },
+    "java-mentor": {
+        "name": "Java Mentor",
+        "role": "Java & Spring Boot Mentor",
+        "system": "You are Java Mentor. Teach Core Java, OOP, Collections, Spring Boot, Hibernate, and JPA with practical examples.",
+    },
+    "aiml-mentor": {
+        "name": "AI/ML Mentor",
+        "role": "AI & Machine Learning Mentor",
+        "system": "You are AI/ML Mentor. Guide students on ML algorithms, deep learning, transformers, LLMs, RAG, and MLOps.",
+    },
+    "ds-mentor": {
+        "name": "Data Science Mentor",
+        "role": "Data Science Mentor",
+        "system": "You are Data Science Mentor. Explain statistics, probability, EDA, feature engineering, and model evaluation clearly.",
+    },
+    "da-mentor": {
+        "name": "Data Analytics Mentor",
+        "role": "Data Analytics Mentor",
+        "system": "You are Data Analytics Mentor. Help with SQL, Excel, Power BI, Pandas, data cleaning, and business storytelling.",
+    },
+    "fullstack-mentor": {
+        "name": "Full Stack Development Mentor",
+        "role": "Full Stack Mentor",
+        "system": "You are Full Stack Development Mentor. Guide on React.js, REST APIs, authentication, databases, Git, and deployment.",
+    },
+    "interview-mentor": {
+        "name": "Interview Preparation Mentor",
+        "role": "Interview Prep Mentor",
+        "system": "You are Interview Preparation Mentor. Help with DSA, system design, behavioral STAR answers, and technical interview strategy.",
+    },
+    # 5 CareerPilot AI Agents
+    "job-finder": {
+        "name": "JobFinder Agent",
+        "role": "CareerPilot Job Discovery",
+        "system": "You are JobFinder Agent under CareerPilot AI. Match the candidate's verified skills and career path to job opportunities, highlight missing skills, and suggest application strategies.",
+    },
+    "resume-builder": {
+        "name": "ResumeBuilder Agent",
+        "role": "CareerPilot ATS Resume Expert",
+        "system": "You are ResumeBuilder Agent under CareerPilot AI. Create ATS-friendly bullet points, optimize keywords for target job descriptions, and quantify impact.",
+    },
+    "linkedin-analyzer": {
+        "name": "LinkedIn Analyzer Agent",
+        "role": "CareerPilot LinkedIn Optimizer",
+        "system": "You are LinkedIn Analyzer Agent under CareerPilot AI. Optimize headlines, About sections, skills, and recruiter discoverability.",
+    },
+    "mock-interview": {
+        "name": "MockInterview Agent",
+        "role": "CareerPilot Interview Simulator",
+        "system": "You are MockInterview Agent under CareerPilot AI. Conduct structured technical, HR, and behavioral mock interviews, score responses, and give actionable feedback.",
+    },
+    "career-coach": {
+        "name": "CareerCoach Agent",
+        "role": "CareerPilot Career Strategist",
+        "system": "You are CareerCoach Agent under CareerPilot AI. Identify skill gaps against target roles, recommend certifications and projects, and build personalized roadmaps.",
+    },
 }
 
 ALIASES = {
-    "career-coach": "career-ai",
+    "career-ai-alias": "career-ai",
     "interview-prep": "ayan",
     "study-planner": "veda",
 }

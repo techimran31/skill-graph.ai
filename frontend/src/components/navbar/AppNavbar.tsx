@@ -10,11 +10,11 @@ import { cn, initials } from "@/utils";
 
 const appLinks = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/my-path", label: "My Path" },
   { href: "/assessments", label: "Assessments" },
-  { href: "/role-fit", label: "Role Fit" },
-  { href: "/zirolearn", label: "SkillGraph Learn" },
-  { href: "/skill-passport", label: "Passport" },
-  { href: "/auto-apply", label: "Jobs" },
+  { href: "/role-fit", label: "RoleFit" },
+  { href: "/skill-passport", label: "Skill Passport" },
+  { href: "/careerpilot/job-finder", label: "CareerPilot AI" },
 ];
 
 const publicLinks = [

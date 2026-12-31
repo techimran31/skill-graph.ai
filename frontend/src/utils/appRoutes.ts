@@ -2,16 +2,29 @@
 
 const APP_PATHS = [
   "/dashboard",
-  "/assessments",
+  "/my-path",
+  "/career-progress",
+  "/skill-passport",
+  "/points",
+  "/refer-earn",
+  "/practice",
+  "/zilolab",
+  "/ai-mentors",
+  "/ai-tools",
   "/role-fit",
-  "/zirolab",
-  "/ziroworkspace",
-  "/zirolearn",
+  "/company-sets",
+  "/assessments",
+  "/placement-readiness",
+  "/my-results",
+  "/buildai-projects",
   "/agent-studio",
+  "/ziroworkspace",
+  "/careerpilot",
+  // Legacy / alias routes kept inside AppShell
+  "/zirolearn",
   "/auto-apply",
   "/resume",
   "/account",
-  "/skill-passport",
 ];
 
 export function isAppRoute(pathname: string) {

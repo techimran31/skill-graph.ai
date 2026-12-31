@@ -1,4 +1,4 @@
-/** Marketing navigation + mega menu content (ziro.digital-style). */
+/** Public website navigation + mega menu content aligned with SkillGraph.AI modules. */
 
 export type MenuLink = {
   label: string;
@@ -15,6 +15,8 @@ export type MenuBanner = {
   desc: string;
   cta: string;
   href: string;
+  footerCta?: string;
+  footerHref?: string;
 };
 
 export type NavEntry = {
@@ -31,40 +33,49 @@ export const NAV: NavEntry[] = [
     label: "SkillGraph For Students",
     banner: {
       title: "SkillGraph For Students",
-      desc: "Discover your path, practise with AI and get job-ready",
-      cta: "Start Career Compass",
-      href: "/role-fit",
+      desc: "Discover your career path, develop in-demand skills, practise with AI and become placement-ready.",
+      cta: "Start Your Career Journey",
+      href: "/dashboard",
+      footerCta: "Start Career Compass",
+      footerHref: "/my-path",
     },
     columns: [
       {
-        title: "Find your path",
+        title: "FIND YOUR PATH",
         links: [
-          { label: "Career Compass", desc: "Find the AI-era career that fits you", href: "/role-fit", icon: "compass" },
-          { label: "My Path", desc: "Your step-by-step plan for your target role", href: "/dashboard", icon: "route" },
-          { label: "Trending Careers", desc: "What India is hiring for right now", href: "/role-fit#compare", icon: "trending" },
-          { label: "SkillGraph Juniors", desc: "For school students, Grades 6-12", href: "/programs/zirojuniors", icon: "star" },
+          { label: "Career Dashboard", desc: "Track your learning journey, career goals and overall progress.", href: "/dashboard", icon: "grid" },
+          { label: "My Path", desc: "Choose your dream career and follow a personalized learning roadmap.", href: "/my-path", icon: "route" },
+          { label: "Career Progress", desc: "Monitor your skill development, milestones and career readiness.", href: "/career-progress", icon: "trending" },
+          { label: "Skill Passport", desc: "Showcase your verified skills, achievements and certifications.", href: "/skill-passport", icon: "idcard" },
+          { label: "SkillGraph Points", desc: "Earn rewards by learning, practising and achieving milestones.", href: "/points", icon: "coins" },
+          { label: "Refer & Earn ₹2500", desc: "Invite friends and earn rewards through successful referrals.", href: "/refer-earn", icon: "users" },
         ],
       },
       {
-        title: "Practise & prove",
+        title: "PRACTISE & PROVE",
         links: [
-          { label: "AYAN Mock Interview", desc: "Practise real interviews with an AI interviewer", href: "/agent-studio", icon: "mic" },
-          { label: "Zaara English", desc: "Speak confidently for interviews and work", href: "/programs/zaara-english", icon: "languages" },
-          { label: "Aptitude Practice", desc: "Daily adaptive aptitude sets", href: "/assessments", icon: "brain" },
-          { label: "SkillGraph Lab", desc: "Hands-on practice across DS, ML, SQL and GenAI", href: "/zilolab", icon: "flask" },
-          { label: "Role-Fit", desc: "Get verified FIT for a real role", href: "/role-fit", icon: "target" },
-          { label: "Skill Passport", desc: "Your verified skills, ready to share", href: "/skill-passport", icon: "idcard" },
+          { label: "Aptitude Practice", desc: "Improve quantitative, logical and verbal reasoning skills.", href: "/practice/aptitude", icon: "brain" },
+          { label: "SkillGraph Lab", desc: "Practise Python, Java, SQL, DSA and technical challenges.", href: "/zilolab", icon: "flask" },
+          { label: "AI Mentors", desc: "Get personalized technical guidance from AI-powered mentors.", href: "/ai-mentors", icon: "bot" },
+          { label: "AI Tools", desc: "Explore intelligent tools for coding, learning and productivity.", href: "/ai-tools", icon: "zap" },
+          { label: "RoleFit Exams", desc: "Evaluate your technical skills against real job-role requirements.", href: "/role-fit", icon: "target" },
+          { label: "Skill Assessments", desc: "Test your technical knowledge and identify skill gaps.", href: "/assessments", icon: "list" },
+          { label: "CompanySets", desc: "Prepare for placement tests with company-specific question sets.", href: "/company-sets", icon: "building" },
+          { label: "Placement Readiness", desc: "Evaluate your overall readiness for placement opportunities.", href: "/placement-readiness", icon: "shield" },
         ],
       },
       {
-        title: "Learn & build",
+        title: "LEARN & BUILD",
         links: [
-          { label: "AI Developer Program", desc: "Become a job-ready AI engineer", href: "/programs/ai-developer", icon: "rocket", badge: "HOT" },
-          { label: "Data Science & AI Program", desc: "End-to-end DS + AI track", href: "/programs/data-science-ai", icon: "layers" },
-          { label: "GenAI Telugu", desc: "Generative AI, taught in Telugu", href: "/programs/genai-telugu", icon: "languages" },
-          { label: "BuildAI", desc: "Ship real AI projects", href: "/programs/buildai", icon: "hammer" },
-          { label: "Agent Lab", desc: "Build and ship AI agents", href: "/agent-studio", icon: "bot" },
-          { label: "All courses", desc: "Every SkillGraph.AI course in one place", href: "/zirolearn", icon: "graduation" },
+          { label: "AI Developer Career Path", desc: "Master Python, LLMs, RAG and AI application development.", href: "/my-path?path=ai-developer", icon: "sparkles", badge: "HOT" },
+          { label: "AI Engineer Career Path", desc: "Build expertise in machine learning, deep learning and AI systems.", href: "/my-path?path=ai-engineer", icon: "layers" },
+          { label: "Data Science Career Path", desc: "Learn statistics, machine learning and predictive analytics.", href: "/my-path?path=data-science", icon: "chart" },
+          { label: "Data Analytics Career Path", desc: "Develop skills in SQL, Python, Power BI and data visualization.", href: "/my-path?path=data-analytics", icon: "trending" },
+          { label: "Python Full Stack", desc: "Build modern web applications using Python and React.", href: "/my-path?path=python-full-stack-developer", icon: "graduation" },
+          { label: "Java Full Stack", desc: "Develop enterprise applications using Java and Spring Boot.", href: "/my-path?path=java-full-stack-developer", icon: "briefcase" },
+          { label: "BuildAI Projects", desc: "Build real-world projects with AI-powered development assistance.", href: "/buildai-projects", icon: "rocket" },
+          { label: "Agent Studio", desc: "Create, test and deploy intelligent AI agents and workflows.", href: "/agent-studio", icon: "bot", badge: "NEW" },
+          { label: "SkillGraph Workspace", desc: "Manage your code, projects, learning activities and development.", href: "/ziroworkspace", icon: "hammer" },
         ],
       },
     ],
@@ -74,25 +85,38 @@ export const NAV: NavEntry[] = [
     label: "SkillGraph For Professionals",
     banner: {
       title: "SkillGraph For Professionals",
-      desc: "Matched jobs, an AI career check and upskilling for working professionals",
-      cta: "Join SkillGraph Circle",
-      href: "/auto-apply",
+      desc: "Upgrade your professional skills, validate your expertise and accelerate your career growth.",
+      cta: "Explore Professional Growth",
+      href: "/career-progress",
+      footerCta: "Explore Professional Growth",
+      footerHref: "/career-progress",
     },
     columns: [
       {
-        title: "Switch or grow",
+        title: "CAREER DEVELOPMENT",
         links: [
-          { label: "SkillGraph Circle", desc: "Jobs matched to your profile, for 2+ years experience", href: "/auto-apply", icon: "users", badge: "NEW" },
-          { label: "Career Reboot", desc: "Your AI career fit, skill gaps and roadmap", href: "/role-fit", icon: "refresh" },
+          { label: "Professional Dashboard", desc: "Manage your professional growth and development goals.", href: "/dashboard", icon: "grid" },
+          { label: "Career Progress", desc: "Track your skills, achievements and career milestones.", href: "/career-progress", icon: "trending" },
+          { label: "My Path", desc: "Follow a personalized roadmap for your next career move.", href: "/my-path", icon: "route" },
+          { label: "Skill Passport", desc: "Showcase your verified professional skills and experience.", href: "/skill-passport", icon: "idcard" },
         ],
       },
       {
-        title: "Upskill",
+        title: "UPSKILL & ASSESS",
         links: [
-          { label: "AI Marketing & Agentic Automation", desc: "GenAI + AI agents for marketers", href: "/programs/ai-marketing", icon: "megaphone", badge: "HOT" },
-          { label: "Data Science & AI Masterclass", desc: "Weekend masterclass", href: "/programs/ds-ai-masterclass", icon: "graduation" },
-          { label: "Career Accelerator", desc: "Plan and land your next move", href: "/programs/career-accelerator", icon: "trending" },
-          { label: "Plans for professionals", desc: "Pick the plan that fits your goal", href: "/pricing", icon: "briefcase" },
+          { label: "AI Mentors", desc: "Get personalized guidance across technical domains.", href: "/ai-mentors", icon: "bot" },
+          { label: "SkillGraph Lab", desc: "Practise advanced coding and technical challenges.", href: "/zilolab", icon: "flask" },
+          { label: "Skill Assessments", desc: "Validate your professional expertise.", href: "/assessments", icon: "list" },
+          { label: "AI Tools", desc: "Improve productivity with intelligent AI-powered tools.", href: "/ai-tools", icon: "zap" },
+        ],
+      },
+      {
+        title: "ADVANCE YOUR CAREER",
+        links: [
+          { label: "CareerCoach Agent", desc: "Discover skill gaps and personalized career opportunities.", href: "/careerpilot/career-coach", icon: "graduation" },
+          { label: "ResumeBuilder Agent", desc: "Create and optimize professional ATS-friendly resumes.", href: "/careerpilot/resume-builder", icon: "file" },
+          { label: "LinkedIn Analyzer Agent", desc: "Strengthen your professional presence and LinkedIn profile.", href: "/careerpilot/linkedin-analyzer", icon: "compass" },
+          { label: "MockInterview Agent", desc: "Prepare for your next career opportunity with AI interviews.", href: "/careerpilot/mock-interview", icon: "mic" },
         ],
       },
     ],
@@ -102,36 +126,41 @@ export const NAV: NavEntry[] = [
     label: "SkillGraph Jobs",
     banner: {
       title: "SkillGraph Jobs",
-      desc: "Verified skill scores matched to real roles — not keyword guessing",
-      cta: "Browse matched jobs",
-      href: "/auto-apply",
+      desc: "Find opportunities matched to your verified skills, prepare for interviews and accelerate your hiring journey.",
+      cta: "Explore Matched Jobs",
+      href: "/careerpilot/job-finder",
+      footerCta: "Browse Matched Jobs",
+      footerHref: "/careerpilot/job-finder",
     },
     columns: [
       {
-        title: "Find work",
+        title: "FIND OPPORTUNITIES",
         links: [
-          { label: "Matched Jobs", desc: "Roles scored against your verified skills", href: "/auto-apply", icon: "target" },
-          { label: "Application Tracker", desc: "Track every stage from applied to offer", href: "/auto-apply#tracker", icon: "list" },
-          { label: "Trending Roles", desc: "What employers are hiring for", href: "/role-fit#compare", icon: "trending" },
-          { label: "Internships", desc: "Threshold-based internship tracks", href: "/internship", icon: "building" },
+          { label: "JobFinder Agent", desc: "Discover jobs matched to your skills, experience and preferences.", href: "/careerpilot/job-finder", icon: "search", badge: "NEW" },
+          { label: "Matched Jobs", desc: "Explore relevant job opportunities based on your skill profile.", href: "/careerpilot/job-finder", icon: "target" },
+          { label: "Trending Roles", desc: "Discover in-demand job roles and emerging career opportunities.", href: "/role-fit", icon: "trending" },
+          { label: "Internships", desc: "Find internship opportunities aligned with your career path.", href: "/internship", icon: "building" },
+          { label: "Application Tracker", desc: "Track your job applications from submission to final offer.", href: "/careerpilot/job-finder", icon: "list" },
         ],
       },
       {
-        title: "Prepare",
+        title: "PREPARE FOR JOBS",
         links: [
-          { label: "Mock Interview", desc: "Behavioural drills with AI feedback", href: "/agent-studio", icon: "mic" },
-          { label: "Aptitude Practice", desc: "Adaptive screening-round practice", href: "/assessments", icon: "brain" },
-          { label: "Communication", desc: "Score answers on structure and impact", href: "/assessments", icon: "message" },
-          { label: "Skill Passport", desc: "Share one verified readiness profile", href: "/skill-passport", icon: "idcard" },
+          { label: "MockInterview Agent", desc: "Practise personalized technical, HR and behavioral interviews.", href: "/careerpilot/mock-interview", icon: "mic" },
+          { label: "Aptitude Practice", desc: "Prepare for company screening and aptitude examinations.", href: "/practice/aptitude", icon: "brain" },
+          { label: "Skill Assessments", desc: "Evaluate your skills against job-role requirements.", href: "/assessments", icon: "list" },
+          { label: "LinkedIn Analyzer Agent", desc: "Optimize your professional profile for better visibility.", href: "/careerpilot/linkedin-analyzer", icon: "compass" },
+          { label: "Skill Passport", desc: "Share your verified skills and career readiness profile.", href: "/skill-passport", icon: "idcard" },
         ],
       },
       {
-        title: "Get hired",
+        title: "GET HIRED",
         links: [
-          { label: "Auto-Apply", desc: "Queue applications above your match threshold", href: "/auto-apply", icon: "zap" },
-          { label: "Resume Analysis", desc: "Extract skills and fix weak sections", href: "/dashboard", icon: "file" },
-          { label: "Learning Plan", desc: "Close gaps before the interview", href: "/zirolearn", icon: "graduation" },
-          { label: "Placement Support", desc: "Talk to the SkillGraph.AI careers team", href: "/contact", icon: "users" },
+          { label: "ResumeBuilder Agent", desc: "Create ATS-friendly resumes and improve existing resumes.", href: "/careerpilot/resume-builder", icon: "file" },
+          { label: "CareerCoach Agent", desc: "Identify skill gaps and receive personalized career guidance.", href: "/careerpilot/career-coach", icon: "graduation" },
+          { label: "Placement Readiness", desc: "Measure your readiness for interviews and job opportunities.", href: "/placement-readiness", icon: "shield" },
+          { label: "Learning Plan", desc: "Build missing skills through a personalized learning roadmap.", href: "/my-path", icon: "route" },
+          { label: "Career Progress", desc: "Monitor your journey towards your target job role.", href: "/career-progress", icon: "trending" },
         ],
       },
     ],
@@ -141,25 +170,30 @@ export const NAV: NavEntry[] = [
     label: "SkillGraph For Recruiters",
     banner: {
       title: "SkillGraph For Recruiters",
-      desc: "Hire candidates whose skills are assessed, scored and verifiable",
-      cta: "Talk to our team",
+      desc: "Hire candidates whose skills are assessed, scored and verifiable.",
+      cta: "Talk to Our Team",
       href: "/contact",
+      footerCta: "Connect With Our Team",
+      footerHref: "/contact",
     },
     columns: [
       {
-        title: "Hire",
+        title: "HIRE TALENT",
         links: [
-          { label: "Verified Passports", desc: "Assessed skills with evidence, not claims", href: "/skill-passport", icon: "idcard" },
-          { label: "Candidate Discovery", desc: "Search by role fit and readiness", href: "/contact", icon: "search" },
-          { label: "Post a Role", desc: "Reach pre-assessed candidates", href: "/contact", icon: "megaphone" },
+          { label: "Verified Skill Passports", desc: "Discover candidates with assessed skills and verifiable achievements.", href: "/skill-passport", icon: "idcard" },
+          { label: "Candidate Discovery", desc: "Find candidates based on technical skills, role fit and readiness.", href: "/contact", icon: "search" },
+          { label: "Post a Role", desc: "Publish job openings and reach relevant candidates.", href: "/contact", icon: "megaphone" },
+          { label: "Candidate Assessments", desc: "Evaluate candidate competencies through structured assessments.", href: "/assessments", icon: "list" },
+          { label: "Interview Management", desc: "Manage candidate interviews and hiring evaluations.", href: "/contact", icon: "users" },
         ],
       },
       {
-        title: "Insights",
+        title: "INSIGHTS & HIRING",
         links: [
-          { label: "Skill Benchmarks", desc: "See how cohorts score by role", href: "/about", icon: "chart" },
-          { label: "Assessment Method", desc: "How scoring and proctoring work", href: "/about", icon: "shield" },
-          { label: "Recruiter Plans", desc: "Hiring plans for teams of any size", href: "/pricing", icon: "card" },
+          { label: "Skill Benchmarks", desc: "Compare candidate skills and proficiency across job roles.", href: "/about", icon: "chart" },
+          { label: "Assessment Method", desc: "Understand how candidate skills are evaluated and verified.", href: "/about", icon: "shield" },
+          { label: "Hiring Analytics", desc: "Track candidate performance and recruitment insights.", href: "/about", icon: "trending" },
+          { label: "Recruiter Plans", desc: "Explore hiring plans designed for teams of any size.", href: "/pricing", icon: "card" },
         ],
       },
     ],

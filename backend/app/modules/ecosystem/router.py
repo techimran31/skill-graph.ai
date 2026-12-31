@@ -1,0 +1,812 @@
+import asyncio
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.ai.llm_service import llm_service
+from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models.assessment import Assessment, AssessmentAttempt
+from app.models.career import CareerRole
+from app.models.ecosystem import (
+    CustomAgent,
+    LinkedInAnalysis,
+    PathModuleProgress,
+    Referral,
+    UserProject,
+)
+from app.models.learning import Enrollment
+from app.models.skill import SkillScore
+from app.models.user import User
+from app.services.gamification_service import points_summary
+from app.services.skill_service import user_scores
+
+router = APIRouter(prefix="/ecosystem", tags=["ecosystem"])
+
+CAREER_PATHS = [
+    {
+        "slug": "ai-developer",
+        "title": "AI Developer",
+        "tagline": "Build production LLM apps, RAG pipelines, and AI APIs.",
+        "overview": "Master Python, prompt engineering, LLM integration, Retrieval-Augmented Generation (RAG), and scalable AI API deployment to ship real-world AI-powered software.",
+        "estimated_duration": "16 Weeks",
+        "salary_range": "₹10-22 LPA",
+        "skills": ["Python Programming", "AI Application Development", "LLM Integration", "Prompt Engineering", "RAG Application Development", "AI APIs & Deployment", "AI-Powered App Dev"],
+        "job_roles": ["AI Application Developer", "LLM Engineer", "Generative AI Developer", "Python AI Developer"],
+        "modules": [
+            {"key": "aid-1", "level": "Beginner", "title": "Python Programming & Async Foundations", "duration": "3 weeks", "exercise": "Build a CLI async API client with type hints and error handling."},
+            {"key": "aid-2", "level": "Beginner", "title": "Prompt Engineering & Structured Outputs", "duration": "2 weeks", "exercise": "Design few-shot and JSON-schema prompts for extraction tasks."},
+            {"key": "aid-3", "level": "Intermediate", "title": "LLM Integration & Streaming APIs", "duration": "3 weeks", "exercise": "Build a FastAPI streaming chat endpoint with token tracking."},
+            {"key": "aid-4", "level": "Intermediate", "title": "RAG Application Development & Vector DBs", "duration": "4 weeks", "exercise": "Implement hybrid chunking + vector search Q&A over PDFs."},
+            {"key": "aid-5", "level": "Advanced", "title": "AI APIs, Evaluation & Cloud Deployment", "duration": "4 weeks", "exercise": "Deploy a containerized AI microservice with automated evals."},
+        ],
+        "projects": ["Enterprise Document RAG Assistant", "AI Code Review & PR Summarizer API", "Multi-Modal Customer Support Copilot"],
+    },
+    {
+        "slug": "ai-engineer",
+        "title": "AI Engineer",
+        "tagline": "Architect ML/DL models, multi-agent systems, and MLOps.",
+        "overview": "Go deep into advanced Python, machine learning, deep learning, neural networks, generative AI, RAG architecture, multi-agent orchestration, and MLOps.",
+        "estimated_duration": "24 Weeks",
+        "salary_range": "₹14-28 LPA",
+        "skills": ["Advanced Python", "Machine Learning", "Deep Learning", "Neural Networks", "Generative AI", "RAG Architecture", "AI Agents & Multi-Agent Systems", "Model Deployment & MLOps"],
+        "job_roles": ["AI Engineer", "Machine Learning Engineer", "Applied AI Scientist", "MLOps Engineer"],
+        "modules": [
+            {"key": "aie-1", "level": "Beginner", "title": "Advanced Python & Numerical Computing", "duration": "3 weeks", "exercise": "Implement vectorized matrix operations and custom data loaders."},
+            {"key": "aie-2", "level": "Intermediate", "title": "Machine Learning & Classical Algorithms", "duration": "5 weeks", "exercise": "Train & tune gradient-boosted ensembles with cross-validation."},
+            {"key": "aie-3", "level": "Intermediate", "title": "Deep Learning & Neural Networks (PyTorch)", "duration": "5 weeks", "exercise": "Build and train a transformer encoder from scratch."},
+            {"key": "aie-4", "level": "Advanced", "title": "Generative AI, RAG Architecture & Fine-Tuning", "duration": "5 weeks", "exercise": "Fine-tune an open-weights LLM with LoRA and evaluate RAGAS."},
+            {"key": "aie-5", "level": "Advanced", "title": "Multi-Agent Systems & Production MLOps", "duration": "6 weeks", "exercise": "Orchestrate planner-executor agents with Docker & model monitoring."},
+        ],
+        "projects": ["Autonomous Research Multi-Agent System", "Domain-Fine-Tuned Medical RAG Engine", "Real-Time Fraud Detection MLOps Pipeline"],
+    },
+    {
+        "slug": "data-analytics",
+        "title": "Data Analytics",
+        "tagline": "Turn raw datasets into executive insights with SQL, Python, Excel & Power BI.",
+        "overview": "Develop end-to-end analytical fluency across SQL, database management, Excel, Power BI, Pandas, NumPy, statistical analysis, and business intelligence reporting.",
+        "estimated_duration": "14 Weeks",
+        "salary_range": "₹6-12 LPA",
+        "skills": ["Python for Data Analytics", "SQL & Database Management", "Excel & Power BI", "Pandas & NumPy", "Data Cleaning & Preprocessing", "Data Visualization", "Statistical Analysis", "Business Intelligence & Reporting"],
+        "job_roles": ["Data Analyst", "Business Intelligence Analyst", "Product Analyst", "Operations Analyst"],
+        "modules": [
+            {"key": "da-1", "level": "Beginner", "title": "SQL & Relational Database Management", "duration": "3 weeks", "exercise": "Write 25 window-function and CTE queries on e-commerce sales data."},
+            {"key": "da-2", "level": "Beginner", "title": "Excel Modelling & Power BI Dashboards", "duration": "3 weeks", "exercise": "Build an interactive executive KPI dashboard with DAX measures."},
+            {"key": "da-3", "level": "Intermediate", "title": "Python, Pandas & NumPy for Data Cleaning", "duration": "3 weeks", "exercise": "Clean and merge 5 messy CSV/JSON datasets into an analysis-ready table."},
+            {"key": "da-4", "level": "Intermediate", "title": "Statistical Analysis & Hypothesis Testing", "duration": "3 weeks", "exercise": "Analyze an A/B test experiment and compute confidence intervals."},
+            {"key": "da-5", "level": "Advanced", "title": "BI Storytelling & Stakeholder Reporting", "duration": "2 weeks", "exercise": "Deliver a complete retention & cohort analysis presentation."},
+        ],
+        "projects": ["E-Commerce Revenue & Cohort BI Suite", "Supply Chain Bottleneck Diagnostic Dashboard", "Marketing Funnel & A/B Test Analyzer"],
+    },
+    {
+        "slug": "data-science",
+        "title": "Data Science",
+        "tagline": "Solve predictive problems with statistics, EDA, ML, and deep learning.",
+        "overview": "Build rigorous foundations in Python, probability & statistics, exploratory data analysis, feature engineering, supervised/unsupervised ML, deep learning, and model deployment.",
+        "estimated_duration": "20 Weeks",
+        "salary_range": "₹10-22 LPA",
+        "skills": ["Python Programming", "Statistics & Probability", "Data Preprocessing", "Exploratory Data Analysis", "Feature Engineering", "Supervised & Unsupervised ML", "Deep Learning", "Model Evaluation & Deployment"],
+        "job_roles": ["Data Scientist", "Quantitative Analyst", "Decision Scientist", "ML Data Scientist"],
+        "modules": [
+            {"key": "ds-1", "level": "Beginner", "title": "Python, Statistics & Probability Foundations", "duration": "4 weeks", "exercise": "Simulate distributions and run Bayesian & frequentist tests."},
+            {"key": "ds-2", "level": "Beginner", "title": "Data Preprocessing & Exploratory Data Analysis", "duration": "3 weeks", "exercise": "Produce a full EDA report with outlier & missingness strategies."},
+            {"key": "ds-3", "level": "Intermediate", "title": "Feature Engineering & Supervised ML", "duration": "5 weeks", "exercise": "Build churn and pricing models with SHAP explainability."},
+            {"key": "ds-4", "level": "Intermediate", "title": "Unsupervised Learning & Recommender Systems", "duration": "4 weeks", "exercise": "Segment customers with K-Means/DBSCAN and build a recommender."},
+            {"key": "ds-5", "level": "Advanced", "title": "Deep Learning & Model Deployment", "duration": "4 weeks", "exercise": "Deploy a FastAPI prediction service with drift monitoring."},
+        ],
+        "projects": ["Customer Churn Prediction & Explainability Service", "Dynamic Pricing & Demand Forecasting Engine", "Hybrid Product Recommendation System"],
+    },
+    {
+        "slug": "python-full-stack-developer",
+        "title": "Python Full Stack Developer",
+        "tagline": "Ship full-stack web apps with Python, Django/FastAPI, React.js & SQL/NoSQL.",
+        "overview": "Learn modern frontend engineering with HTML, CSS, JavaScript, and React.js paired with Python backends using Django/FastAPI, REST APIs, SQL/NoSQL databases, auth, and cloud deployment.",
+        "estimated_duration": "18 Weeks",
+        "salary_range": "₹8-18 LPA",
+        "skills": ["Python Programming", "HTML, CSS & JavaScript", "React.js", "Django / FastAPI", "REST APIs", "SQL & NoSQL Databases", "Authentication & Security", "Git, GitHub & Deployment"],
+        "job_roles": ["Python Full Stack Developer", "Backend Python Engineer", "Software Engineer (Python/React)", "Web Application Developer"],
+        "modules": [
+            {"key": "pfs-1", "level": "Beginner", "title": "Python, HTML5, CSS3 & Modern JavaScript", "duration": "4 weeks", "exercise": "Build a responsive interactive portfolio and Python CLI tools."},
+            {"key": "pfs-2", "level": "Intermediate", "title": "React.js Component Architecture & State", "duration": "4 weeks", "exercise": "Build a multi-view SPA with hooks, routing, and form validation."},
+            {"key": "pfs-3", "level": "Intermediate", "title": "Django / FastAPI & REST API Design", "duration": "4 weeks", "exercise": "Design a typed REST API with pagination, filtering, and OpenAPI docs."},
+            {"key": "pfs-4", "level": "Intermediate", "title": "SQL, NoSQL & JWT Authentication/Security", "duration": "3 weeks", "exercise": "Implement role-based auth, hashed passwords, and PostgreSQL/MongoDB models."},
+            {"key": "pfs-5", "level": "Advanced", "title": "Git, GitHub Workflows & Cloud Deployment", "duration": "3 weeks", "exercise": "Containerize and deploy full-stack app with CI/CD checks."},
+        ],
+        "projects": ["SaaS Task & Team Collaboration Platform", "Real-Time Learning & Quiz Portal (FastAPI + React)", "E-Commerce Marketplace with Stripe/Razorpay Flow"],
+    },
+    {
+        "slug": "java-full-stack-developer",
+        "title": "Java Full Stack Developer",
+        "tagline": "Build enterprise software with Core/Advanced Java, Spring Boot, Hibernate & React.js.",
+        "overview": "Master Core & Advanced Java, OOP, Spring Boot, REST APIs, MySQL, Hibernate/JPA, React.js, and Git/GitHub deployment for enterprise full-stack engineering roles.",
+        "estimated_duration": "20 Weeks",
+        "salary_range": "₹8-18 LPA",
+        "skills": ["Core Java & OOP", "Advanced Java", "HTML, CSS & JavaScript", "React.js", "Spring Boot", "REST API Development", "MySQL & Database Management", "Hibernate & JPA", "Git, GitHub & Deployment"],
+        "job_roles": ["Java Full Stack Developer", "Spring Boot Backend Developer", "Software Engineer (Java)", "Enterprise Application Developer"],
+        "modules": [
+            {"key": "jfs-1", "level": "Beginner", "title": "Core Java, OOP & Collections Framework", "duration": "4 weeks", "exercise": "Solve 30 OOP & Collections problems with unit tests."},
+            {"key": "jfs-2", "level": "Intermediate", "title": "Advanced Java, JDBC & MySQL Management", "duration": "4 weeks", "exercise": "Design normalized MySQL schemas with transactions and indexing."},
+            {"key": "jfs-3", "level": "Intermediate", "title": "Spring Boot, Hibernate & JPA REST APIs", "duration": "5 weeks", "exercise": "Build a layered Spring Boot microservice with JPA & Spring Security."},
+            {"key": "jfs-4", "level": "Intermediate", "title": "HTML, CSS, JavaScript & React.js Frontend", "duration": "4 weeks", "exercise": "Connect a React.js dashboard to Spring Boot REST endpoints."},
+            {"key": "jfs-5", "level": "Advanced", "title": "Git, GitHub, Docker & Enterprise Deployment", "duration": "3 weeks", "exercise": "Package and deploy the full-stack Java + React app."},
+        ],
+        "projects": ["Enterprise Banking & Ledger Portal (Spring Boot + React)", "Hospital Appointment & EHR System", "Inventory & Order Microservices Platform"],
+    },
+]
+
+REFERRAL_CAP_INR = 2500
+REFERRAL_REWARD_INR = 500
+
+
+@router.get("/career-paths", response_model=dict)
+def list_career_paths(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    roles = {r.slug: r for r in db.scalars(select(CareerRole)).all()}
+    completed_rows = db.scalars(
+        select(PathModuleProgress).where(
+            PathModuleProgress.user_id == user.id,
+            PathModuleProgress.completed == True,  # noqa: E712
+        )
+    ).all()
+    completed_keys = {row.module_key for row in completed_rows}
+
+    selected_slug = None
+    if user.target_role_id:
+        target = db.get(CareerRole, user.target_role_id)
+        if target:
+            selected_slug = target.slug
+
+    paths_out = []
+    for path in CAREER_PATHS:
+        role = roles.get(path["slug"])
+        modules = [
+            {**m, "completed": m["key"] in completed_keys}
+            for m in path["modules"]
+        ]
+        done_count = sum(1 for m in modules if m["completed"])
+        progress_pct = round(done_count / len(modules) * 100) if modules else 0
+        paths_out.append(
+            {
+                **path,
+                "role_id": role.id if role else None,
+                "is_selected": selected_slug == path["slug"],
+                "completed_modules": done_count,
+                "total_modules": len(modules),
+                "progress_pct": progress_pct,
+                "modules": modules,
+            }
+        )
+
+    return {"selected_slug": selected_slug, "paths": paths_out}
+
+
+@router.post("/career-paths/{slug}/select", response_model=dict)
+def select_career_path(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    role = db.scalar(select(CareerRole).where(CareerRole.slug == slug))
+    if not role:
+        raise HTTPException(status_code=404, detail="Career path not found")
+    user.target_role_id = role.id
+    db.commit()
+    return {"ok": True, "selected_slug": slug, "role_id": role.id, "title": role.title}
+
+
+@router.post("/career-paths/{slug}/modules/{module_key}/toggle", response_model=dict)
+def toggle_path_module(
+    slug: str,
+    module_key: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    path = next((p for p in CAREER_PATHS if p["slug"] == slug), None)
+    if not path or not any(m["key"] == module_key for m in path["modules"]):
+        raise HTTPException(status_code=404, detail="Module not found")
+
+    existing = db.scalar(
+        select(PathModuleProgress).where(
+            PathModuleProgress.user_id == user.id,
+            PathModuleProgress.path_slug == slug,
+            PathModuleProgress.module_key == module_key,
+        )
+    )
+    if existing:
+        existing.completed = not existing.completed
+        existing.completed_at = datetime.now(UTC)
+        completed = existing.completed
+    else:
+        db.add(PathModuleProgress(user_id=user.id, path_slug=slug, module_key=module_key, completed=True))
+        completed = True
+    db.commit()
+    return {"ok": True, "module_key": module_key, "completed": completed}
+
+
+# ------------------------------------------------------------------
+# Refer & Earn ₹2500
+# ------------------------------------------------------------------
+
+class ReferralInviteIn(BaseModel):
+    referred_name: str = Field(min_length=2, max_length=120)
+    referred_email: str = Field(min_length=5, max_length=255)
+
+
+def _referral_code(user: User) -> str:
+    clean = "".join(ch for ch in user.full_name.upper() if ch.isalnum())[:4] or "USER"
+    return f"SG-{clean}-{1000 + user.id}"
+
+
+@router.get("/referrals", response_model=dict)
+def get_referrals(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    code = _referral_code(user)
+    rows = db.scalars(
+        select(Referral).where(Referral.referrer_id == user.id).order_by(Referral.created_at.desc())
+    ).all()
+    total_earned = min(sum(r.reward_amount for r in rows), REFERRAL_CAP_INR)
+    return {
+        "referral_code": code,
+        "referral_link": f"https://skillgraph.ai/register?ref={code}",
+        "cap_inr": REFERRAL_CAP_INR,
+        "reward_per_conversion_inr": REFERRAL_REWARD_INR,
+        "total_earned_inr": total_earned,
+        "remaining_inr": max(REFERRAL_CAP_INR - total_earned, 0),
+        "invited_count": len(rows),
+        "converted_count": sum(1 for r in rows if r.status == "converted"),
+        "referrals": [
+            {
+                "id": r.id,
+                "referred_name": r.referred_name,
+                "referred_email": r.referred_email,
+                "status": r.status,
+                "reward_amount": r.reward_amount,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r in rows
+        ],
+        "rules": [
+            "Share your unique referral code or link with friends and peers.",
+            "Your friend registers on SkillGraph.AI and completes their first Skill Assessment or Career Path enrollment.",
+            f"You earn ₹{REFERRAL_REWARD_INR} per qualified conversion, up to a maximum of ₹{REFERRAL_CAP_INR} (5 successful referrals).",
+            "Rewards are credited to your SkillGraph Wallet and can be redeemed toward Pro/Premium plans or payouts.",
+        ],
+    }
+
+
+@router.post("/referrals", response_model=dict, status_code=201)
+def create_referral(
+    payload: ReferralInviteIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    code = _referral_code(user)
+    existing = db.scalar(
+        select(Referral).where(
+            Referral.referrer_id == user.id,
+            Referral.referred_email == payload.referred_email.lower(),
+        )
+    )
+    if existing:
+        raise HTTPException(status_code=409, detail="You have already invited this email.")
+
+    row = Referral(
+        referrer_id=user.id,
+        referred_name=payload.referred_name.strip(),
+        referred_email=payload.referred_email.strip().lower(),
+        referral_code=code,
+        status="invited",
+        reward_amount=0,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {
+        "id": row.id,
+        "referred_name": row.referred_name,
+        "referred_email": row.referred_email,
+        "status": row.status,
+        "reward_amount": row.reward_amount,
+        "created_at": row.created_at.isoformat(),
+    }
+
+
+# ------------------------------------------------------------------
+# BuildAI Projects & SkillGraph Workspace
+# ------------------------------------------------------------------
+
+STARTER_PROJECTS = [
+    {
+        "slug": "enterprise-rag-assistant",
+        "title": "Enterprise Document RAG Assistant",
+        "category": "AI & LLM",
+        "difficulty": "intermediate",
+        "role_slug": "ai-developer",
+        "description": "Build a Retrieval-Augmented Generation Q&A app over PDFs with citations and FastAPI.",
+        "tech_stack": ["Python", "FastAPI", "Embeddings", "Vector DB", "React"],
+        "tasks": [
+            {"id": "t1", "title": "Implement PDF ingestion and semantic chunking", "done": False},
+            {"id": "t2", "title": "Build vector index and top-k retrieval endpoint", "done": False},
+            {"id": "t3", "title": "Add source citations & React chat UI", "done": False},
+        ],
+    },
+    {
+        "slug": "retail-analytics-bi",
+        "title": "Retail Analytics & Cohort Dashboard",
+        "category": "Data Analytics",
+        "difficulty": "beginner",
+        "role_slug": "data-analytics",
+        "description": "Build a weekly retail sales & retention dashboard with SQL star schema and KPIs.",
+        "tech_stack": ["SQL", "Python", "Pandas", "Power BI"],
+        "tasks": [
+            {"id": "t1", "title": "Model the star schema in SQL", "done": False},
+            {"id": "t2", "title": "Compute cohort retention & RFM metrics", "done": False},
+            {"id": "t3", "title": "Publish executive insight summary", "done": False},
+        ],
+    },
+    {
+        "slug": "churn-prediction-mlops",
+        "title": "Customer Churn Prediction Service",
+        "category": "Data Science & ML",
+        "difficulty": "intermediate",
+        "role_slug": "data-science",
+        "description": "Train a churn classifier with SHAP explainability and serve predictions via REST API.",
+        "tech_stack": ["Python", "Scikit-Learn", "SHAP", "FastAPI", "Docker"],
+        "tasks": [
+            {"id": "t1", "title": "Run EDA and engineer behavioral features", "done": False},
+            {"id": "t2", "title": "Train & cross-validate XGBoost baseline", "done": False},
+            {"id": "t3", "title": "Expose /predict endpoint with validation", "done": False},
+        ],
+    },
+    {
+        "slug": "spring-react-fintech",
+        "title": "Full-Stack Ledger & Payments Portal",
+        "category": "Full Stack",
+        "difficulty": "advanced",
+        "role_slug": "java-full-stack-developer",
+        "description": "Architect a Spring Boot + MySQL + React.js application with JWT security and audit logs.",
+        "tech_stack": ["Java", "Spring Boot", "Hibernate/JPA", "MySQL", "React.js"],
+        "tasks": [
+            {"id": "t1", "title": "Design JPA entities and MySQL migrations", "done": False},
+            {"id": "t2", "title": "Implement Spring Security JWT auth & REST APIs", "done": False},
+            {"id": "t3", "title": "Connect React.js dashboard with transaction filters", "done": False},
+        ],
+    },
+]
+
+
+class ProjectCreateIn(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    category: str = "AI & LLM"
+    difficulty: str = "intermediate"
+    role_slug: str = "ai-developer"
+    description: str = ""
+    tech_stack: list[str] = []
+    tasks: list[dict] = []
+
+
+class ProjectUpdateIn(BaseModel):
+    tasks: list[dict] | None = None
+    github_url: str | None = None
+    published: bool | None = None
+    notes: str | None = None
+
+
+def _ensure_starter_projects(db: Session, user: User) -> list[UserProject]:
+    rows = list(
+        db.scalars(
+            select(UserProject).where(UserProject.user_id == user.id).order_by(UserProject.id)
+        )
+    )
+    if not rows:
+        for spec in STARTER_PROJECTS:
+            proj = UserProject(user_id=user.id, **spec)
+            db.add(proj)
+            rows.append(proj)
+        db.commit()
+        for r in rows:
+            db.refresh(r)
+    return rows
+
+
+def _serialize_project(p: UserProject) -> dict:
+    return {
+        "id": p.id,
+        "slug": p.slug,
+        "title": p.title,
+        "category": p.category,
+        "difficulty": p.difficulty,
+        "role_slug": p.role_slug,
+        "description": p.description,
+        "tech_stack": p.tech_stack,
+        "github_url": p.github_url,
+        "published": p.published,
+        "progress": p.progress,
+        "tasks": p.tasks,
+        "notes": p.notes,
+        "created_at": p.created_at.isoformat(),
+    }
+
+
+@router.get("/projects", response_model=list[dict])
+def list_projects(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = _ensure_starter_projects(db, user)
+    return [_serialize_project(r) for r in rows]
+
+
+@router.post("/projects", response_model=dict, status_code=201)
+def create_project(
+    payload: ProjectCreateIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    slug = payload.title.lower().replace(" ", "-")[:80]
+    tasks = payload.tasks or [
+        {"id": "t1", "title": "Define architecture & requirements", "done": False},
+        {"id": "t2", "title": "Implement core functionality", "done": False},
+        {"id": "t3", "title": "Write tests & publish to portfolio", "done": False},
+    ]
+    proj = UserProject(
+        user_id=user.id,
+        slug=slug,
+        title=payload.title,
+        category=payload.category,
+        difficulty=payload.difficulty,
+        role_slug=payload.role_slug,
+        description=payload.description,
+        tech_stack=payload.tech_stack,
+        tasks=tasks,
+        progress=0,
+    )
+    db.add(proj)
+    db.commit()
+    db.refresh(proj)
+    return _serialize_project(proj)
+
+
+@router.patch("/projects/{project_id}", response_model=dict)
+def update_project(
+    project_id: int,
+    payload: ProjectUpdateIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    proj = db.get(UserProject, project_id)
+    if not proj or proj.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    if payload.tasks is not None:
+        proj.tasks = payload.tasks
+        total = len(payload.tasks)
+        done = sum(1 for t in payload.tasks if t.get("done"))
+        proj.progress = round(done / total * 100) if total else 0
+    if payload.github_url is not None:
+        proj.github_url = payload.github_url
+    if payload.published is not None:
+        proj.published = payload.published
+    if payload.notes is not None:
+        proj.notes = payload.notes
+    proj.updated_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(proj)
+    return _serialize_project(proj)
+
+
+# ------------------------------------------------------------------
+# Custom Agents in Agent Studio
+# ------------------------------------------------------------------
+
+class CustomAgentIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    role: str = Field(min_length=2, max_length=120)
+    objective: str = ""
+    instructions: str = Field(min_length=5)
+    model: str = "SkillGraph-LLM-Pro"
+    workflow_type: str = "single"
+    tools: list[str] = []
+    memory_enabled: bool = True
+
+
+class CustomAgentTestIn(BaseModel):
+    prompt: str = Field(min_length=1)
+
+
+def _serialize_custom_agent(a: CustomAgent) -> dict:
+    return {
+        "id": a.id,
+        "name": a.name,
+        "role": a.role,
+        "objective": a.objective,
+        "instructions": a.instructions,
+        "model": a.model,
+        "workflow_type": a.workflow_type,
+        "tools": a.tools,
+        "memory_enabled": a.memory_enabled,
+        "eval_score": a.eval_score,
+        "runs_count": a.runs_count,
+        "created_at": a.created_at.isoformat(),
+    }
+
+
+@router.get("/custom-agents", response_model=list[dict])
+def list_custom_agents(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(
+        select(CustomAgent).where(CustomAgent.user_id == user.id).order_by(CustomAgent.id.desc())
+    ).all()
+    return [_serialize_custom_agent(r) for r in rows]
+
+
+@router.post("/custom-agents", response_model=dict, status_code=201)
+def create_custom_agent(
+    payload: CustomAgentIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    agent = CustomAgent(user_id=user.id, **payload.model_dump())
+    db.add(agent)
+    db.commit()
+    db.refresh(agent)
+    return _serialize_custom_agent(agent)
+
+
+@router.post("/custom-agents/{agent_id}/test", response_model=dict)
+def test_custom_agent(
+    agent_id: int,
+    payload: CustomAgentTestIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    agent = db.get(CustomAgent, agent_id)
+    if not agent or agent.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Custom agent not found")
+
+    system = f"You are {agent.name} ({agent.role}). Objective: {agent.objective}. Instructions: {agent.instructions}."
+    fallback = (
+        f"[{agent.name} · {agent.model} · {agent.workflow_type} workflow]\n"
+        f"Tools active: {', '.join(agent.tools) if agent.tools else 'none'} | Memory: {'on' if agent.memory_enabled else 'off'}\n\n"
+        f"Response to '{payload.prompt}':\n"
+        f"1. Objective alignment: {agent.objective or agent.role}\n"
+        f"2. Actionable output: Based on your instructions, here is a structured plan addressing '{payload.prompt}' with measurable checkpoints."
+    )
+    reply = asyncio.run(llm_service.chat(system, payload.prompt)) or fallback
+    agent.runs_count += 1
+    db.commit()
+    return {
+        "reply": reply,
+        "runs_count": agent.runs_count,
+        "eval_score": agent.eval_score,
+        "latency_ms": 142,
+    }
+
+
+@router.delete("/custom-agents/{agent_id}", status_code=204)
+def delete_custom_agent(
+    agent_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    agent = db.get(CustomAgent, agent_id)
+    if not agent or agent.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Custom agent not found")
+    db.delete(agent)
+    db.commit()
+
+
+# ------------------------------------------------------------------
+# AI Tools Library
+# ------------------------------------------------------------------
+
+class AIToolRunIn(BaseModel):
+    tool: str
+    input_text: str = Field(min_length=2)
+    context: str = ""
+
+
+TOOL_PROMPTS = {
+    "code-explanation": "Explain this code step-by-step, covering time/space complexity and potential edge cases.",
+    "code-debugging": "Identify bugs, root causes, and provide the corrected code with a brief explanation.",
+    "sql-generator": "Generate an optimized, production-ready SQL query for the requested requirement.",
+    "python-generator": "Write clean, typed, idiomatic Python code for the requested task with a usage example.",
+    "concept-explainer": "Explain this technical concept simply, with an analogy, real-world use case, and key takeaways.",
+    "prompt-generator": "Craft a high-precision, structured LLM prompt with role, context, constraints, and output format.",
+    "project-ideas": "Suggest 3 portfolio-worthy project ideas with tech stack, architecture, and key features.",
+    "doc-generator": "Generate clear technical documentation (overview, API/parameters, examples) for the provided input.",
+    "roadmap-generator": "Generate a week-by-week learning roadmap with milestones, resources, and practice tasks.",
+}
+
+
+@router.post("/ai-tools/run", response_model=dict)
+def run_ai_tool(payload: AIToolRunIn, user: User = Depends(get_current_user)):
+    instruction = TOOL_PROMPTS.get(payload.tool)
+    if not instruction:
+        raise HTTPException(status_code=404, detail="Unknown AI tool")
+
+    prompt = f"{payload.input_text}\nContext: {payload.context}" if payload.context else payload.input_text
+    fallback = (
+        f"### {payload.tool.replace('-', ' ').title()} Output\n\n"
+        f"**Input analyzed:** {payload.input_text[:180]}{'...' if len(payload.input_text) > 180 else ''}\n\n"
+        f"- **Summary:** Processed using SkillGraph AI ({payload.tool}).\n"
+        f"- **Key Result:**\n"
+        f"  1. Structure your solution cleanly with modular components and explicit edge-case checks.\n"
+        f"  2. Verify outputs with unit tests or sample inputs before integrating into your project.\n"
+        f"  3. Document assumptions and complexity for interview readiness."
+    )
+    output = asyncio.run(llm_service.chat(instruction, prompt)) or fallback
+    return {"tool": payload.tool, "output": output}
+
+
+# ------------------------------------------------------------------
+# LinkedIn Analyzer & Placement Readiness
+# ------------------------------------------------------------------
+
+class LinkedInAnalyzeIn(BaseModel):
+    headline: str = ""
+    about: str = ""
+    skills: list[str] = []
+    experience_years: int = 0
+
+
+@router.get("/linkedin", response_model=dict | None)
+def latest_linkedin(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    row = db.scalar(
+        select(LinkedInAnalysis)
+        .where(LinkedInAnalysis.user_id == user.id)
+        .order_by(LinkedInAnalysis.created_at.desc())
+    )
+    if not row:
+        return None
+    return {
+        "id": row.id,
+        "headline": row.headline,
+        "about": row.about,
+        "skills": row.skills,
+        "experience_years": row.experience_years,
+        "score": row.score,
+        "feedback": row.feedback,
+        "created_at": row.created_at.isoformat(),
+    }
+
+
+@router.post("/linkedin/analyze", response_model=dict)
+def analyze_linkedin(
+    payload: LinkedInAnalyzeIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    role = db.get(CareerRole, user.target_role_id) if user.target_role_id else None
+    target_title = role.title if role else "AI & Full Stack Engineer"
+    required_keys = [k.replace("_", " ").title() for k in (role.required_skills.keys() if role else ["Python", "SQL", "System Design", "React", "Machine Learning"])]
+
+    headline_score = 25 if len(payload.headline.strip()) >= 30 else 12
+    about_score = 25 if len(payload.about.strip()) >= 120 else 10
+    skills_score = min(len(payload.skills) * 4, 25)
+    exp_score = 25 if payload.experience_years >= 1 or len(payload.about.strip()) >= 60 else 15
+    total = min(headline_score + about_score + skills_score + exp_score, 100)
+
+    lower_blob = f"{payload.headline} {payload.about} {' '.join(payload.skills)}".lower()
+    missing_keywords = [kw for kw in required_keys if kw.lower() not in lower_blob]
+
+    optimized_headlines = [
+        f"{target_title} | Building Scalable Systems with {', '.join(required_keys[:3])}",
+        f"Aspiring {target_title} · {' · '.join(required_keys[:3])} · Open to Opportunities",
+    ]
+    improved_about = (
+        f"Results-driven {target_title} passionate about turning complex problems into reliable software. "
+        f"Skilled in {', '.join(payload.skills[:5] or required_keys[:4])}. "
+        f"Built hands-on projects and verified technical competencies on SkillGraph.AI."
+    )
+
+    feedback = {
+        "completeness": total,
+        "missing_keywords": missing_keywords,
+        "optimized_headlines": optimized_headlines,
+        "improved_about": improved_about,
+        "recommendations": [
+            "Include target role title and 2-3 core technologies in your headline.",
+            "Quantify project outcomes in your About section (e.g., latency reduced by 35%).",
+            f"Add missing keywords for {target_title}: {', '.join(missing_keywords[:4]) or 'All core keywords present!'}",
+        ],
+    }
+
+    row = LinkedInAnalysis(
+        user_id=user.id,
+        headline=payload.headline,
+        about=payload.about,
+        skills=payload.skills,
+        experience_years=payload.experience_years,
+        score=total,
+        feedback=feedback,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+
+    return {
+        "id": row.id,
+        "score": row.score,
+        "feedback": row.feedback,
+        "created_at": row.created_at.isoformat(),
+    }
+
+
+@router.get("/placement-readiness", response_model=dict)
+def placement_readiness(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    scores = user_scores(db, user)
+    attempts = list(
+        db.execute(
+            select(AssessmentAttempt, Assessment.type)
+            .join(Assessment, Assessment.id == AssessmentAttempt.assessment_id)
+            .where(AssessmentAttempt.user_id == user.id)
+        ).all()
+    )
+    tech_scores = [a.score for a, t in attempts if t == "technical"]
+    apt_scores = [a.score for a, t in attempts if t == "aptitude"]
+    code_scores = [a.score for a, t in attempts if t == "coding"]
+    comm_scores = [a.score for a, t in attempts if t == "communication"]
+
+    avg_skill = round(sum(scores.values()) / len(scores)) if scores else 0
+    technical_knowledge = round(sum(tech_scores) / len(tech_scores)) if tech_scores else avg_skill
+    coding_ability = round(sum(code_scores) / len(code_scores)) if code_scores else round(scores.get("python", 0))
+    aptitude_perf = round(sum(apt_scores) / len(apt_scores)) if apt_scores else 0
+    communication = round(sum(comm_scores) / len(comm_scores)) if comm_scores else round(scores.get("communication", 0))
+
+    projects = _ensure_starter_projects(db, user)
+    avg_proj = round(sum(p.progress for p in projects) / len(projects)) if projects else 0
+    published_proj = sum(1 for p in projects if p.published)
+    project_portfolio = min(avg_proj + published_proj * 15, 100)
+
+    linkedin = db.scalar(
+        select(LinkedInAnalysis)
+        .where(LinkedInAnalysis.user_id == user.id)
+        .order_by(LinkedInAnalysis.created_at.desc())
+    )
+    linkedin_strength = linkedin.score if linkedin else (40 if user.profile and user.profile.linkedin_url else 0)
+    resume_quality = 72 if (user.profile and user.profile.resume_text and len(user.profile.resume_text) > 100) else 0
+    interview_perf = round((communication * 0.6 + technical_knowledge * 0.4)) if (communication or technical_knowledge) else 0
+
+    dimensions = [
+        {"key": "technical", "label": "Technical Knowledge", "score": technical_knowledge, "href": "/assessments"},
+        {"key": "coding", "label": "Coding Ability", "score": coding_ability, "href": "/zilolab"},
+        {"key": "aptitude", "label": "Aptitude Performance", "score": aptitude_perf, "href": "/practice/aptitude"},
+        {"key": "communication", "label": "Communication Skills", "score": communication, "href": "/assessments"},
+        {"key": "interview", "label": "Interview Performance", "score": interview_perf, "href": "/careerpilot/mock-interview"},
+        {"key": "resume", "label": "Resume Quality", "score": resume_quality, "href": "/careerpilot/resume-builder"},
+        {"key": "linkedin", "label": "LinkedIn Profile Strength", "score": linkedin_strength, "href": "/careerpilot/linkedin-analyzer"},
+        {"key": "projects", "label": "Project Portfolio", "score": project_portfolio, "href": "/buildai-projects"},
+    ]
+
+    overall = round(sum(d["score"] for d in dimensions) / len(dimensions))
+    recommendations = [
+        f"Boost {d['label']} (currently {d['score']}%)"
+        for d in sorted(dimensions, key=lambda x: x["score"])[:3]
+        if d["score"] < 75
+    ]
+    if not recommendations:
+        recommendations = ["Strong placement readiness! Start applying via JobFinder Agent."]
+
+    return {
+        "overall_score": overall,
+        "status": "Job Ready" if overall >= 75 else "Developing" if overall >= 45 else "Getting Started",
+        "dimensions": dimensions,
+        "recommendations": recommendations,
+    }
+
+
+@router.get("/leaderboard", response_model=dict)
+def leaderboard(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    pts = points_summary(db, user)
+    board = [
+        {"rank": 1, "name": "Aarav Sharma", "path": "AI Engineer", "points": 2450, "streak": 14},
+        {"rank": 2, "name": "Priya Nair", "path": "Data Science", "points": 1980, "streak": 11},
+        {"rank": 3, "name": "Rohan Verma", "path": "Python Full Stack", "points": 1620, "streak": 9},
+        {"rank": 4, "name": user.full_name, "path": "Your Rank", "points": pts["balance"], "streak": pts["discipline_days"], "is_me": True},
+        {"rank": 5, "name": "Sneha Patel", "path": "Data Analytics", "points": 920, "streak": 5},
+    ]
+    board.sort(key=lambda x: x["points"], reverse=True)
+    for idx, entry in enumerate(board, start=1):
+        entry["rank"] = idx
+
+    achievements = [
+        {"key": "first-step", "title": "First Assessment", "desc": "Completed a skill assessment", "unlocked": pts["has_skill_data"]},
+        {"key": "streak-3", "title": "3-Day Momentum", "desc": "Active 3 days this week", "unlocked": pts["discipline_days"] >= 3},
+        {"key": "explorer", "title": "Explorer Tier", "desc": "Reached 1,000 SkillGraph Points", "unlocked": pts["balance"] >= 1000},
+        {"key": "achiever", "title": "Achiever Tier", "desc": "Reached 3,000 SkillGraph Points", "unlocked": pts["balance"] >= 3000},
+    ]
+    return {"leaderboard": board, "achievements": achievements}

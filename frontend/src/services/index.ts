@@ -175,3 +175,191 @@ export const codingService = {
       stderr: string;
     }>("/coding/run", { method: "POST", body: { language: "python", code, question_id: questionId } }),
 };
+
+export interface CareerPathModule {
+  key: string;
+  level: string;
+  title: string;
+  duration: string;
+  exercise: string;
+  completed: boolean;
+}
+
+export interface CareerPathItem {
+  slug: string;
+  title: string;
+  tagline: string;
+  overview: string;
+  estimated_duration: string;
+  salary_range: string;
+  skills: string[];
+  job_roles: string[];
+  modules: CareerPathModule[];
+  projects: string[];
+  role_id: number | null;
+  is_selected: boolean;
+  completed_modules: number;
+  total_modules: number;
+  progress_pct: number;
+}
+
+export interface UserProjectItem {
+  id: number;
+  slug: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  role_slug: string;
+  description: string;
+  tech_stack: string[];
+  github_url: string | null;
+  published: boolean;
+  progress: number;
+  tasks: { id: string; title: string; done: boolean }[];
+  notes: string;
+  created_at: string;
+}
+
+export interface CustomAgentItem {
+  id: number;
+  name: string;
+  role: string;
+  objective: string;
+  instructions: string;
+  model: string;
+  workflow_type: string;
+  tools: string[];
+  memory_enabled: boolean;
+  eval_score: number;
+  runs_count: number;
+  created_at: string;
+}
+
+export const ecosystemService = {
+  careerPaths: () =>
+    request<{ selected_slug: string | null; paths: CareerPathItem[] }>("/ecosystem/career-paths"),
+  selectCareerPath: (slug: string) =>
+    request<{ ok: boolean; selected_slug: string; role_id: number; title: string }>(
+      `/ecosystem/career-paths/${slug}/select`,
+      { method: "POST" },
+    ),
+  togglePathModule: (slug: string, moduleKey: string) =>
+    request<{ ok: boolean; module_key: string; completed: boolean }>(
+      `/ecosystem/career-paths/${slug}/modules/${moduleKey}/toggle`,
+      { method: "POST" },
+    ),
+  referrals: () =>
+    request<{
+      referral_code: string;
+      referral_link: string;
+      cap_inr: number;
+      reward_per_conversion_inr: number;
+      total_earned_inr: number;
+      remaining_inr: number;
+      invited_count: number;
+      converted_count: number;
+      referrals: {
+        id: number;
+        referred_name: string;
+        referred_email: string;
+        status: string;
+        reward_amount: number;
+        created_at: string;
+      }[];
+      rules: string[];
+    }>("/ecosystem/referrals"),
+  inviteReferral: (payload: { referred_name: string; referred_email: string }) =>
+    request<{ id: number; referred_name: string; referred_email: string; status: string }>(
+      "/ecosystem/referrals",
+      { method: "POST", body: payload },
+    ),
+  projects: () => request<UserProjectItem[]>("/ecosystem/projects"),
+  createProject: (payload: {
+    title: string;
+    category: string;
+    difficulty: string;
+    role_slug: string;
+    description: string;
+    tech_stack: string[];
+    tasks?: { id: string; title: string; done: boolean }[];
+  }) => request<UserProjectItem>("/ecosystem/projects", { method: "POST", body: payload }),
+  updateProject: (
+    id: number,
+    payload: {
+      tasks?: { id: string; title: string; done: boolean }[];
+      github_url?: string;
+      published?: boolean;
+      notes?: string;
+    },
+  ) => request<UserProjectItem>(`/ecosystem/projects/${id}`, { method: "PATCH", body: payload }),
+  customAgents: () => request<CustomAgentItem[]>("/ecosystem/custom-agents"),
+  createCustomAgent: (payload: {
+    name: string;
+    role: string;
+    objective: string;
+    instructions: string;
+    model: string;
+    workflow_type: string;
+    tools: string[];
+    memory_enabled: boolean;
+  }) => request<CustomAgentItem>("/ecosystem/custom-agents", { method: "POST", body: payload }),
+  testCustomAgent: (id: number, prompt: string) =>
+    request<{ reply: string; runs_count: number; eval_score: number; latency_ms: number }>(
+      `/ecosystem/custom-agents/${id}/test`,
+      { method: "POST", body: { prompt } },
+    ),
+  deleteCustomAgent: (id: number) =>
+    request<void>(`/ecosystem/custom-agents/${id}`, { method: "DELETE" }),
+  runAiTool: (tool: string, input_text: string, context = "") =>
+    request<{ tool: string; output: string }>("/ecosystem/ai-tools/run", {
+      method: "POST",
+      body: { tool, input_text, context },
+    }),
+  latestLinkedin: () =>
+    request<{
+      id: number;
+      headline: string;
+      about: string;
+      skills: string[];
+      experience_years: number;
+      score: number;
+      feedback: {
+        completeness: number;
+        missing_keywords: string[];
+        optimized_headlines: string[];
+        improved_about: string;
+        recommendations: string[];
+      };
+      created_at: string;
+    } | null>("/ecosystem/linkedin"),
+  analyzeLinkedin: (payload: {
+    headline: string;
+    about: string;
+    skills: string[];
+    experience_years: number;
+  }) =>
+    request<{
+      id: number;
+      score: number;
+      feedback: {
+        completeness: number;
+        missing_keywords: string[];
+        optimized_headlines: string[];
+        improved_about: string;
+        recommendations: string[];
+      };
+      created_at: string;
+    }>("/ecosystem/linkedin/analyze", { method: "POST", body: payload }),
+  placementReadiness: () =>
+    request<{
+      overall_score: number;
+      status: string;
+      dimensions: { key: string; label: string; score: number; href: string }[];
+      recommendations: string[];
+    }>("/ecosystem/placement-readiness"),
+  leaderboard: () =>
+    request<{
+      leaderboard: { rank: number; name: string; path: string; points: number; streak: number; is_me?: boolean }[];
+      achievements: { key: string; title: string; desc: string; unlocked: boolean }[];
+    }>("/ecosystem/leaderboard"),
+};
