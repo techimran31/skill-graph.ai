@@ -102,3 +102,40 @@ def test_referrals_projects_agents_tools_linkedin_readiness(client, auth):
     pr = client.get("/api/ecosystem/placement-readiness", headers=auth)
     assert pr.status_code == 200
     assert len(pr.json()["dimensions"]) == 8
+
+
+def test_ai_video_mentor_session_lifecycle(client, auth):
+    start = client.post(
+        "/api/ecosystem/mentor-sessions/start",
+        headers=auth,
+        json={"mentor_key": "technical-mentor"},
+    )
+    assert start.status_code == 200
+    assert "greeting" in start.json()
+
+    turn = client.post(
+        "/api/ecosystem/mentor-sessions/technical-mentor/turn",
+        headers=auth,
+        json={"message": "Explain RAG architecture in simple terms", "history": []},
+    )
+    assert turn.status_code == 200
+    assert turn.json()["reply"]
+
+    end = client.post(
+        "/api/ecosystem/mentor-sessions/end",
+        headers=auth,
+        json={
+            "mentor_key": "technical-mentor",
+            "duration_seconds": 125,
+            "transcript": [
+                {"speaker": "student", "text": "Explain RAG architecture", "timestamp": "2026-12-31T10:00:00Z"},
+                {"speaker": "mentor", "text": turn.json()["reply"], "timestamp": "2026-12-31T10:00:05Z"},
+            ],
+        },
+    )
+    assert end.status_code == 201
+    assert end.json()["mentor_name"] == "Technical Mentor"
+
+    history = client.get("/api/ecosystem/mentor-sessions", headers=auth)
+    assert history.status_code == 200
+    assert len(history.json()) >= 1

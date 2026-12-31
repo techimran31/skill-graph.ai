@@ -362,4 +362,60 @@ export const ecosystemService = {
       leaderboard: { rank: number; name: string; path: string; points: number; streak: number; is_me?: boolean }[];
       achievements: { key: string; title: string; desc: string; unlocked: boolean }[];
     }>("/ecosystem/leaderboard"),
+  mentorSessions: () =>
+    request<
+      {
+        id: number;
+        mentor_key: string;
+        mentor_name: string;
+        duration_seconds: number;
+        topics: string[];
+        summary: string;
+        feedback: string;
+        next_steps: { label: string; href: string }[];
+        transcript: { speaker: "mentor" | "student"; text: string; timestamp: string }[];
+        created_at: string;
+      }[]
+    >("/ecosystem/mentor-sessions"),
+  startMentorSession: (mentor_key: string) =>
+    request<{
+      mentor: { key: string; name: string; person_name: string; specialization: string };
+      context: {
+        name: string;
+        career_path: string;
+        readiness: number;
+        gaps: string[];
+        skills_summary: string;
+        completed_modules: number;
+        recent_scores: number[];
+        last_session_topic: string | null;
+      };
+      greeting: string;
+    }>("/ecosystem/mentor-sessions/start", { method: "POST", body: { mentor_key } }),
+  mentorTurn: (
+    mentor_key: string,
+    message: string,
+    history: { speaker: "mentor" | "student"; text: string; timestamp: string }[],
+  ) =>
+    request<{ reply: string; expression: string; mentor_name: string }>(
+      `/ecosystem/mentor-sessions/${mentor_key}/turn`,
+      { method: "POST", body: { message, history } },
+    ),
+  endMentorSession: (payload: {
+    mentor_key: string;
+    duration_seconds: number;
+    transcript: { speaker: "mentor" | "student"; text: string; timestamp: string }[];
+  }) =>
+    request<{
+      id: number;
+      mentor_key: string;
+      mentor_name: string;
+      duration_seconds: number;
+      topics: string[];
+      summary: string;
+      feedback: string;
+      next_steps: { label: string; href: string }[];
+      transcript: { speaker: "mentor" | "student"; text: string; timestamp: string }[];
+      created_at: string;
+    }>("/ecosystem/mentor-sessions/end", { method: "POST", body: payload }),
 };

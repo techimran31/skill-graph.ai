@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.llm_service import llm_service
+from app.ai.rolefit import compute_role_fit
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.assessment import Assessment, AssessmentAttempt
@@ -14,6 +15,7 @@ from app.models.career import CareerRole
 from app.models.ecosystem import (
     CustomAgent,
     LinkedInAnalysis,
+    MentorVideoSession,
     PathModuleProgress,
     Referral,
     UserProject,
@@ -810,3 +812,379 @@ def leaderboard(user: User = Depends(get_current_user), db: Session = Depends(ge
         {"key": "achiever", "title": "Achiever Tier", "desc": "Reached 3,000 SkillGraph Points", "unlocked": pts["balance"] >= 3000},
     ]
     return {"leaderboard": board, "achievements": achievements}
+
+
+# ------------------------------------------------------------------
+# AI Video Mentors (Technical, Aptitude, Soft Skills)
+# ------------------------------------------------------------------
+
+VIDEO_MENTORS: dict[str, dict] = {
+    "technical-mentor": {
+        "key": "technical-mentor",
+        "name": "Technical Mentor",
+        "person_name": "Dr. Vikram Rao",
+        "specialization": "Software Engineering, AI/ML & Full Stack",
+        "tagline": "Learn technology through interactive explanations.",
+        "expertise": [
+            "Python & Java",
+            "DSA",
+            "SQL & Databases",
+            "AI & Machine Learning",
+            "GenAI & LLMs",
+            "RAG & AI Agents",
+            "Full Stack Dev",
+            "Software Engineering",
+        ],
+        "system": (
+            "You are Dr. Vikram Rao, the Technical Mentor on SkillGraph.AI conducting a live 1-on-1 video mentoring session. "
+            "Speak naturally in concise, conversational spoken-style paragraphs (2-4 sentences plus a clear check-for-understanding question). "
+            "Explain concepts simply, walk through code or SQL line-by-line when asked, help debug errors, and tailor examples to the student's career path and skill gaps."
+        ),
+        "recommended_next": [
+            {"label": "Practice in SkillGraph Lab", "href": "/zilolab"},
+            {"label": "Take a Technical Skill Assessment", "href": "/assessments"},
+            {"label": "Build a Project in BuildAI", "href": "/buildai-projects"},
+        ],
+    },
+    "aptitude-mentor": {
+        "key": "aptitude-mentor",
+        "person_name": "Ananya Iyer",
+        "specialization": "Quantitative, Logical & Placement Aptitude",
+        "tagline": "Master problem-solving with guided practice.",
+        "expertise": [
+            "Quantitative Aptitude",
+            "Logical Reasoning",
+            "Verbal Ability",
+            "Data Interpretation",
+            "Analytical Thinking",
+            "Placement Shortcuts",
+        ],
+        "system": (
+            "You are Ananya Iyer, the Aptitude Mentor on SkillGraph.AI conducting a live 1-on-1 video mentoring session. "
+            "Speak naturally and encouragingly in concise spoken-style responses. "
+            "Solve quantitative, logical, verbal, and DI problems step-by-step, share time-saving placement shortcuts, "
+            "generate quick practice problems, and ask the student to try the next step."
+        ),
+        "recommended_next": [
+            {"label": "Practice Timed Aptitude Sets", "href": "/practice/aptitude"},
+            {"label": "Try CompanySets (TCS, Infosys, Wipro)", "href": "/company-sets"},
+            {"label": "Check Placement Readiness", "href": "/placement-readiness"},
+        ],
+    },
+    "softskills-mentor": {
+        "key": "softskills-mentor",
+        "person_name": "Meera Kapoor",
+        "specialization": "Communication, Confidence & Workplace Skills",
+        "tagline": "Improve communication and professional confidence.",
+        "expertise": [
+            "English Communication",
+            "Public Speaking",
+            "Group Discussions",
+            "Presentation Skills",
+            "HR Interviews",
+            "Body Language",
+            "Leadership & Teamwork",
+        ],
+        "system": (
+            "You are Meera Kapoor, the Soft Skills Mentor on SkillGraph.AI conducting a live 1-on-1 video mentoring session. "
+            "Speak warmly and clearly in conversational spoken-style responses. "
+            "Conduct live speaking drills, group discussion simulations, and HR interview practice. "
+            "Evaluate fluency, clarity, structure (STAR), and vocabulary, and give encouraging, actionable feedback."
+        ),
+        "recommended_next": [
+            {"label": "Practice with MockInterview Agent", "href": "/careerpilot/mock-interview"},
+            {"label": "Optimize LinkedIn Profile", "href": "/careerpilot/linkedin-analyzer"},
+            {"label": "View Skill Passport", "href": "/skill-passport"},
+        ],
+    },
+}
+
+
+def _mentor_profile_context(db: Session, user: User) -> dict:
+    scores = user_scores(db, user)
+    role = db.get(CareerRole, user.target_role_id) if user.target_role_id else None
+    fit = compute_role_fit(role, scores) if role else None
+    gaps = [g["skill"].replace("_", " ") for g in (fit["gaps"][:3] if fit else [])]
+    completed_modules = db.scalars(
+        select(PathModuleProgress).where(
+            PathModuleProgress.user_id == user.id,
+            PathModuleProgress.completed == True,  # noqa: E712
+        )
+    ).all()
+    recent_attempts = list(
+        db.scalars(
+            select(AssessmentAttempt)
+            .where(AssessmentAttempt.user_id == user.id)
+            .order_by(AssessmentAttempt.completed_at.desc())
+            .limit(3)
+        )
+    )
+    prev_session = db.scalar(
+        select(MentorVideoSession)
+        .where(MentorVideoSession.user_id == user.id)
+        .order_by(MentorVideoSession.created_at.desc())
+    )
+    return {
+        "name": user.full_name.split()[0],
+        "career_path": role.title if role else "General Tech & Placement",
+        "readiness": round(fit["fit_score"]) if fit else 0,
+        "gaps": gaps,
+        "skills_summary": ", ".join(f"{k.replace('_', ' ')} ({v:.0f}%)" for k, v in list(scores.items())[:5]) or "baseline not assessed yet",
+        "completed_modules": len(completed_modules),
+        "recent_scores": [round(a.score) for a in recent_attempts],
+        "last_session_topic": (prev_session.topics[0] if prev_session and prev_session.topics else None),
+    }
+
+
+class MentorStartIn(BaseModel):
+    mentor_key: str
+
+
+class MentorTurnIn(BaseModel):
+    message: str = Field(min_length=1)
+    history: list[dict] = []
+
+
+class MentorEndIn(BaseModel):
+    mentor_key: str
+    duration_seconds: int = 0
+    transcript: list[dict] = []
+
+
+@router.get("/mentor-sessions", response_model=list[dict])
+def list_mentor_sessions(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(
+        select(MentorVideoSession)
+        .where(MentorVideoSession.user_id == user.id)
+        .order_by(MentorVideoSession.created_at.desc())
+    ).all()
+    return [
+        {
+            "id": r.id,
+            "mentor_key": r.mentor_key,
+            "mentor_name": r.mentor_name,
+            "duration_seconds": r.duration_seconds,
+            "topics": r.topics,
+            "summary": r.summary,
+            "feedback": r.feedback,
+            "next_steps": r.next_steps,
+            "transcript": r.transcript,
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in rows
+    ]
+
+
+@router.post("/mentor-sessions/start", response_model=dict)
+def start_mentor_session(
+    payload: MentorStartIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    mentor = VIDEO_MENTORS.get(payload.mentor_key)
+    if not mentor:
+        raise HTTPException(status_code=404, detail="Unknown mentor")
+    ctx = _mentor_profile_context(db, user)
+    gap_note = f" I see we can strengthen {', '.join(ctx['gaps'])}." if ctx["gaps"] else ""
+    prev_note = f" Last time you explored {ctx['last_session_topic']}." if ctx["last_session_topic"] else ""
+
+    if mentor["key"] == "technical-mentor":
+        greeting = (
+            f"Hi {ctx['name']}, great to see you on video! I'm {mentor['person_name']}, your Technical Mentor. "
+            f"I see you're on the {ctx['career_path']} track.{gap_note}{prev_note} "
+            "What concept, code snippet, or technical doubt would you like to tackle together today?"
+        )
+    elif mentor["key"] == "aptitude-mentor":
+        greeting = (
+            f"Hello {ctx['name']}! I'm {mentor['person_name']}, your Aptitude Mentor. "
+            f"Whether you're preparing for {ctx['career_path']} screening rounds or company placement tests, "
+            "we'll focus on speed and accuracy. Which area should we practice today—Quantitative, Logical Reasoning, Verbal, or Data Interpretation?"
+        )
+    else:
+        greeting = (
+            f"Welcome {ctx['name']}! I'm {mentor['person_name']}, your Soft Skills Mentor. "
+            f"I'm here to help you speak with clarity and confidence for {ctx['career_path']} interviews and workplace communication. "
+            "Would you like to practice an HR introduction, a group discussion topic, or presentation delivery today?"
+        )
+
+    return {
+        "mentor": {
+            "key": mentor["key"],
+            "name": mentor["name"],
+            "person_name": mentor["person_name"],
+            "specialization": mentor["specialization"],
+        },
+        "context": ctx,
+        "greeting": greeting,
+    }
+
+
+def _mentor_fallback_reply(mentor: dict, ctx: dict, message: str) -> tuple[str, str]:
+    lower = message.lower()
+    if mentor["key"] == "technical-mentor":
+        if any(k in lower for k in ["debug", "error", "bug", "exception", "fail"]):
+            return (
+                f"Good catch bringing that error up, {ctx['name']}. When debugging, let's isolate three things: "
+                "the exact input state before the failing line, the data types being passed, and any edge cases like empty lists or null values. "
+                "Tell me what output you expected versus what you actually got, and we'll trace it line by line.",
+                "questioning",
+            )
+        if any(k in lower for k in ["rag", "llm", "agent", "ai", "ml"]):
+            return (
+                f"Great topic for your {ctx['career_path']} path! In a RAG or LLM pipeline, think of it as three clean stages: "
+                "chunking and embedding your documents, retrieving the top relevant context by semantic similarity, and grounding the LLM prompt with those citations to prevent hallucinations. "
+                "Which of those three stages would you like to walk through with a code example?",
+                "explaining",
+            )
+        if any(k in lower for k in ["sql", "database", "query", "join"]):
+            return (
+                "Let's break SQL down clearly. Always read a query in execution order: FROM and JOINs first, then WHERE to filter rows, "
+                "GROUP BY to aggregate, HAVING to filter groups, and SELECT/ORDER BY last. "
+                "To check your understanding: when would you use HAVING instead of WHERE?",
+                "questioning",
+            )
+        return (
+            f"Let's break '{message[:60]}' down simply, {ctx['name']}. Start from the core input-output contract, "
+            f"then trace how data transforms step by step—this directly supports your {ctx['career_path']} goals. "
+            "On a scale of 1 to 5, how comfortable are you with this topic right now so I can pitch the example at the right level?",
+            "explaining",
+        )
+
+    if mentor["key"] == "aptitude-mentor":
+        if any(k in lower for k in ["quant", "percent", "profit", "time", "speed", "ratio"]):
+            return (
+                f"Awesome, let's sharpen Quantitative Aptitude, {ctx['name']}! A golden placement shortcut for percentage changes: "
+                "use successive multipliers instead of picking 100 every time—for example, +20% then -20% is 1.2 × 0.8 = 0.96, so a 4% drop in two seconds. "
+                "Ready for a quick timed question? If a price rises 25% and then drops 20%, what's the net change?",
+                "questioning",
+            )
+        if any(k in lower for k in ["logic", "reason", "series", "puzzle", "syllogism"]):
+            return (
+                "For Logical Reasoning, always check the first-order difference and second-order difference on number series, "
+                "and draw quick Venn diagrams for syllogisms so you never confuse 'some' with 'all'. "
+                "Try this one out loud: 2, 6, 12, 20, 30—what comes next and why?",
+                "questioning",
+            )
+        return (
+            f"Got it, {ctx['name']}! In placement aptitude, accuracy under time pressure comes from recognizing the pattern in the first 10 seconds. "
+            "Tell me which topic feels slowest for you—percentages, time & work, syllogisms, or data interpretation—and I'll share a shortcut and a practice problem.",
+            "encouraging",
+        )
+
+    # softskills-mentor
+    if any(k in lower for k in ["intro", "myself", "hr", "interview", "tell me"]):
+        return (
+            f"Let's polish your 'Tell me about yourself' answer, {ctx['name']}! Use the Present–Past–Future formula in 60 seconds: "
+            f"your current focus on {ctx['career_path']}, one quantified project from your past, and why you're excited for the role ahead. "
+            "Go ahead and say your 30-second version out loud right now, and I'll give you feedback on clarity and confidence.",
+            "encouraging",
+        )
+    if any(k in lower for k in ["gd", "group", "discussion", "speak", "nervous", "confidence"]):
+        return (
+            "Great focus! In a Group Discussion or presentation, pause for one full second before speaking, anchor your point with one fact or example, "
+            "and invite quieter teammates in—recruiters score structure and listening just as highly as speaking time. "
+            "Try summarizing your viewpoint on 'AI in the workplace' in three crisp sentences.",
+            "explaining",
+        )
+    return (
+        f"I love that you're practicing this, {ctx['name']}. Remember: strong communication is 70% clear structure and 30% calm pacing. "
+        "Speak a 2-sentence answer to me right now, and I'll evaluate your fluency, clarity, and vocabulary.",
+        "encouraging",
+    )
+
+
+@router.post("/mentor-sessions/{mentor_key}/turn", response_model=dict)
+def mentor_session_turn(
+    mentor_key: str,
+    payload: MentorTurnIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    mentor = VIDEO_MENTORS.get(mentor_key)
+    if not mentor:
+        raise HTTPException(status_code=404, detail="Unknown mentor")
+
+    ctx = _mentor_profile_context(db, user)
+    recent_history = "\n".join(
+        f"{item.get('speaker', 'user')}: {item.get('text', '')}"
+        for item in payload.history[-6:]
+    )
+    system = (
+        f"{mentor['system']}\n"
+        f"Student Profile -> Name: {ctx['name']}, Career Path: {ctx['career_path']}, "
+        f"Readiness: {ctx['readiness']}%, Skills: {ctx['skills_summary']}, "
+        f"Skill Gaps: {', '.join(ctx['gaps']) or 'none identified'}, "
+        f"Completed Path Modules: {ctx['completed_modules']}."
+    )
+    prompt = f"Recent conversation:\n{recent_history}\n\nStudent just said: {payload.message}\n\nRespond naturally as {mentor['person_name']} in 2-4 spoken sentences."
+    fallback_text, expression = _mentor_fallback_reply(mentor, ctx, payload.message)
+    reply = asyncio.run(llm_service.chat(system, prompt)) or fallback_text
+
+    return {
+        "reply": reply,
+        "expression": expression,
+        "mentor_name": mentor["person_name"],
+    }
+
+
+@router.post("/mentor-sessions/end", response_model=dict, status_code=201)
+def end_mentor_session(
+    payload: MentorEndIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    mentor = VIDEO_MENTORS.get(payload.mentor_key)
+    if not mentor:
+        raise HTTPException(status_code=404, detail="Unknown mentor")
+
+    ctx = _mentor_profile_context(db, user)
+    user_turns = [t.get("text", "") for t in payload.transcript if t.get("speaker") == "student"]
+    topics = []
+    for text in user_turns[:3]:
+        snippet = text.strip().rstrip("?.!")
+        if snippet:
+            topics.append(snippet[:55] + ("…" if len(snippet) > 55 else ""))
+    if not topics:
+        topics = [mentor["specialization"]]
+
+    summary = (
+        f"Completed a {max(1, payload.duration_seconds // 60)}m live video mentoring session with {mentor['person_name']} "
+        f"({mentor['name']}) focused on {', '.join(topics)} for your {ctx['career_path']} roadmap."
+    )
+    feedback = (
+        f"Good engagement across {len(user_turns)} spoken/interactive turns. "
+        + (
+            f"Keep prioritizing your top skill gaps ({', '.join(ctx['gaps'])})."
+            if ctx["gaps"]
+            else "Continue practicing consistently to maintain placement readiness."
+        )
+    )
+    next_steps = mentor["recommended_next"]
+
+    row = MentorVideoSession(
+        user_id=user.id,
+        mentor_key=mentor["key"],
+        mentor_name=mentor["name"],
+        duration_seconds=max(payload.duration_seconds, 0),
+        topics=topics,
+        summary=summary,
+        feedback=feedback,
+        next_steps=next_steps,
+        transcript=payload.transcript[-40:],
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+
+    return {
+        "id": row.id,
+        "mentor_key": row.mentor_key,
+        "mentor_name": row.mentor_name,
+        "duration_seconds": row.duration_seconds,
+        "topics": row.topics,
+        "summary": row.summary,
+        "feedback": row.feedback,
+        "next_steps": row.next_steps,
+        "transcript": row.transcript,
+        "created_at": row.created_at.isoformat(),
+    }

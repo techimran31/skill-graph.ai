@@ -160,35 +160,35 @@ export function MarketingNavbar() {
       </div>
 
       {openEntry?.columns && (
-        <div className="absolute left-0 right-0 top-full hidden justify-center px-4 pb-6 xl:flex">
+        <div className="absolute left-0 right-0 top-full hidden justify-center px-4 pb-4 xl:flex">
           <div
-            className="mega-panel overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_24px_60px_-16px_rgba(15,23,42,0.24)]"
+            className="mega-panel max-h-[calc(100vh-88px)] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white shadow-[0_24px_60px_-16px_rgba(15,23,42,0.24)]"
             style={{ width: entryWidth(openEntry.columns.length) }}
             onMouseEnter={cancelClose}
           >
             {openEntry.banner && (
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-violet-100 bg-gradient-to-r from-violet-50 via-violet-50/70 to-white px-6 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-100 bg-gradient-to-r from-violet-50 via-violet-50/70 to-white px-4 py-2">
                 <div>
-                  <p className="text-[15px] font-bold text-slate-900">{openEntry.banner.title}</p>
-                  <p className="mt-0.5 text-[12.5px] text-slate-600">{openEntry.banner.desc}</p>
+                  <p className="text-[13px] font-bold text-slate-900">{openEntry.banner.title}</p>
+                  <p className="text-[11px] text-slate-600">{openEntry.banner.desc}</p>
                 </div>
                 <Link
                   href={openEntry.banner.href}
-                  className="inline-flex items-center gap-2 rounded-full bg-violet-600 px-4 py-2 text-[12.5px] font-semibold text-white transition hover:bg-violet-700"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3 py-1 text-[11.5px] font-semibold text-white transition hover:bg-violet-700"
                 >
                   {openEntry.banner.cta}
-                  <Icon name="arrow" className="h-3.5 w-3.5" />
+                  <Icon name="arrow" className="h-3 w-3" />
                 </Link>
               </div>
             )}
             <div
-              className="grid gap-2 px-4 py-4"
+              className="grid gap-1 px-2.5 py-2"
               style={{ gridTemplateColumns: `repeat(${openEntry.columns.length}, minmax(0, 1fr))` }}
             >
               {openEntry.columns.map((column) => (
-                <div key={column.title} className="px-1">
-                  <p className="mb-1.5 flex items-center gap-1.5 px-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-violet-600">
-                    <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+                <div key={column.title} className="px-0.5">
+                  <p className="mb-0.5 flex items-center gap-1.5 px-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-violet-600">
+                    <span className="h-1 w-1 rounded-full bg-violet-500" />
                     {column.title}
                   </p>
                   <ul>
@@ -197,17 +197,17 @@ export function MarketingNavbar() {
                         <Link
                           href={link.href}
                           onClick={() => setOpenKey(null)}
-                          className="group flex items-start gap-3 rounded-xl p-2 transition hover:bg-violet-50/80"
+                          className="group flex items-center gap-2 rounded-lg px-1.5 py-1 transition hover:bg-violet-50/80"
                         >
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-100/80 text-violet-600 transition group-hover:bg-violet-600 group-hover:text-white">
-                            <Icon name={link.icon} className="h-[19px] w-[19px]" />
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-violet-100/80 text-violet-600 transition group-hover:bg-violet-600 group-hover:text-white">
+                            <Icon name={link.icon} className="h-3.5 w-3.5" />
                           </span>
                           <span className="min-w-0">
-                            <span className="flex items-center text-[13.5px] font-semibold leading-5 text-slate-900 group-hover:text-violet-700">
+                            <span className="flex items-center text-[12px] font-semibold leading-tight text-slate-900 group-hover:text-violet-700">
                               {link.label}
                               {link.badge && <Badge badge={link.badge} />}
                             </span>
-                            <span className="mt-0.5 block text-[12px] leading-[1.45] text-slate-500">
+                            <span className="block truncate text-[10.5px] leading-tight text-slate-500">
                               {link.desc}
                             </span>
                           </span>
@@ -219,15 +219,15 @@ export function MarketingNavbar() {
               ))}
             </div>
             {openEntry.banner?.footerCta && (
-              <div className="flex items-center justify-between border-t border-violet-100 bg-violet-50/40 px-6 py-3">
-                <p className="text-xs font-medium text-slate-600">{openEntry.banner.desc}</p>
+              <div className="flex items-center justify-between border-t border-violet-100 bg-violet-50/40 px-4 py-1.5">
+                <p className="text-[11px] font-medium text-slate-600">{openEntry.banner.desc}</p>
                 <Link
                   href={openEntry.banner.footerHref ?? openEntry.banner.href}
                   onClick={() => setOpenKey(null)}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-1.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:from-violet-700 hover:to-purple-700"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-3 py-1 text-[11.5px] font-semibold text-white shadow-sm transition hover:from-violet-700 hover:to-purple-700"
                 >
                   {openEntry.banner.footerCta}
-                  <Icon name="arrow" className="h-3.5 w-3.5" />
+                  <Icon name="arrow" className="h-3 w-3" />
                 </Link>
               </div>
             )}
@@ -328,5 +328,5 @@ export function MarketingNavbar() {
 }
 
 function entryWidth(columns: number) {
-  return `min(${columns >= 3 ? 1120 : 860}px, calc(100vw - 2rem))`;
+  return `min(${columns >= 3 ? 920 : 680}px, calc(100vw - 2rem))`;
 }

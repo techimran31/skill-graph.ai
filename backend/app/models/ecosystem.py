@@ -82,3 +82,19 @@ class LinkedInAnalysis(Base):
     score: Mapped[int] = mapped_column(Integer, default=0)
     feedback: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MentorVideoSession(Base):
+    __tablename__ = "mentor_video_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    mentor_key: Mapped[str] = mapped_column(String(60), index=True)
+    mentor_name: Mapped[str] = mapped_column(String(120))
+    duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    topics: Mapped[list] = mapped_column(JSON, default=list)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    feedback: Mapped[str] = mapped_column(Text, default="")
+    next_steps: Mapped[list] = mapped_column(JSON, default=list)
+    transcript: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
