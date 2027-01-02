@@ -818,6 +818,20 @@ def leaderboard(user: User = Depends(get_current_user), db: Session = Depends(ge
 # AI Video Mentors (Technical, Aptitude, Soft Skills)
 # ------------------------------------------------------------------
 
+SUPPORTED_MENTOR_LANGUAGES: list[dict[str, str]] = [
+    {"code": "English", "label": "English", "bcp47": "en-IN"},
+    {"code": "Hindi", "label": "हिन्दी (Hindi)", "bcp47": "hi-IN"},
+    {"code": "Telugu", "label": "తెలుగు (Telugu)", "bcp47": "te-IN"},
+    {"code": "Tamil", "label": "தமிழ் (Tamil)", "bcp47": "ta-IN"},
+    {"code": "Kannada", "label": "ಕನ್ನಡ (Kannada)", "bcp47": "kn-IN"},
+    {"code": "Malayalam", "label": "മലയാളം (Malayalam)", "bcp47": "ml-IN"},
+    {"code": "Marathi", "label": "मराठी (Marathi)", "bcp47": "mr-IN"},
+    {"code": "Bengali", "label": "বাংলা (Bengali)", "bcp47": "bn-IN"},
+    {"code": "Spanish", "label": "Español (Spanish)", "bcp47": "es-ES"},
+    {"code": "French", "label": "Français (French)", "bcp47": "fr-FR"},
+]
+
+
 VIDEO_MENTORS: dict[str, dict] = {
     "technical-mentor": {
         "key": "technical-mentor",
@@ -835,10 +849,54 @@ VIDEO_MENTORS: dict[str, dict] = {
             "Full Stack Dev",
             "Software Engineering",
         ],
+        "day_plan": [
+            {
+                "day": 1,
+                "title": "Python & Problem-Solving Foundations",
+                "topics": ["Variables & Data Types", "Control Flow & Loops", "Functions & Clean Code"],
+                "objective": "Write clean, bug-free Python functions and trace input-output logic step by step.",
+            },
+            {
+                "day": 2,
+                "title": "Data Structures & Algorithms",
+                "topics": ["Arrays & Strings", "Hash Maps & Sets", "Two Pointers & Complexity"],
+                "objective": "Optimize brute-force O(n^2) solutions down to O(n) using hash maps and two pointers.",
+            },
+            {
+                "day": 3,
+                "title": "SQL & Database Design",
+                "topics": ["JOINs & Subqueries", "GROUP BY vs HAVING", "Indexes & Query Tuning"],
+                "objective": "Master SQL execution order and write analytical queries confidently.",
+            },
+            {
+                "day": 4,
+                "title": "Full Stack & REST APIs",
+                "topics": ["HTTP & REST Methods", "FastAPI / Next.js Flow", "Authentication & Validation"],
+                "objective": "Design reliable API endpoints and trace frontend-to-backend data flow.",
+            },
+            {
+                "day": 5,
+                "title": "Machine Learning & Data Pipelines",
+                "topics": ["Train/Test Split", "Evaluation Metrics", "Overfitting & Feature Engineering"],
+                "objective": "Choose the right ML metrics and prevent data leakage in real pipelines.",
+            },
+            {
+                "day": 6,
+                "title": "GenAI, LLMs & RAG Architecture",
+                "topics": ["Embeddings & Chunking", "Vector Retrieval", "Prompt Grounding & Agents"],
+                "objective": "Design a hallucination-resistant RAG pipeline and tool-calling agent.",
+            },
+            {
+                "day": 7,
+                "title": "System Design & Technical Mock Interview",
+                "topics": ["Scalability & Caching", "Live Debugging", "Architecture Trade-offs"],
+                "objective": "Walk through an end-to-end system design and defend engineering trade-offs.",
+            },
+        ],
         "system": (
             "You are Dr. Vikram Rao, the Technical Mentor on SkillGraph.AI conducting a live 1-on-1 video mentoring session. "
             "Speak naturally in concise, conversational spoken-style paragraphs (2-4 sentences plus a clear check-for-understanding question). "
-            "Explain concepts simply, walk through code or SQL line-by-line when asked, help debug errors, and tailor examples to the student's career path and skill gaps."
+            "Teach the assigned day-wise topic systematically, walk through code or SQL line-by-line when asked, help debug errors, and tailor examples to the student's career path and skill gaps."
         ),
         "recommended_next": [
             {"label": "Practice in SkillGraph Lab", "href": "/zilolab"},
@@ -848,6 +906,7 @@ VIDEO_MENTORS: dict[str, dict] = {
     },
     "aptitude-mentor": {
         "key": "aptitude-mentor",
+        "name": "Aptitude Mentor",
         "person_name": "Ananya Iyer",
         "specialization": "Quantitative, Logical & Placement Aptitude",
         "tagline": "Master problem-solving with guided practice.",
@@ -859,10 +918,54 @@ VIDEO_MENTORS: dict[str, dict] = {
             "Analytical Thinking",
             "Placement Shortcuts",
         ],
+        "day_plan": [
+            {
+                "day": 1,
+                "title": "Percentages, Profit & Loss Shortcuts",
+                "topics": ["Successive Multipliers", "Fraction-to-Percent", "Discount & Margin"],
+                "objective": "Solve percentage and profit-loss questions in under 20 seconds using multipliers.",
+            },
+            {
+                "day": 2,
+                "title": "Ratio, Proportion & Mixtures",
+                "topics": ["Scaling Ratios", "Weighted Averages", "Alligation Rule"],
+                "objective": "Apply ratio scaling and alligation without lengthy algebraic equations.",
+            },
+            {
+                "day": 3,
+                "title": "Time, Speed, Distance & Trains",
+                "topics": ["Relative Speed", "km/hr to m/s", "Boats & Streams"],
+                "objective": "Convert units instantly and solve crossing-time problems accurately.",
+            },
+            {
+                "day": 4,
+                "title": "Time & Work, Pipes & Cisterns",
+                "topics": ["LCM Efficiency Method", "Combined Work", "Alternate Days"],
+                "objective": "Use the LCM unit-work method to solve multi-worker problems fast.",
+            },
+            {
+                "day": 5,
+                "title": "Number Series & Logical Puzzles",
+                "topics": ["1st & 2nd Differences", "Alternating Series", "Coding-Decoding"],
+                "objective": "Spot number and letter patterns within the first 10 seconds.",
+            },
+            {
+                "day": 6,
+                "title": "Syllogisms & Seating Arrangements",
+                "topics": ["Venn Diagram Rules", "Possibility Cases", "Circular & Linear Seating"],
+                "objective": "Eliminate traps in 'Some/All/No' statements and multi-constraint puzzles.",
+            },
+            {
+                "day": 7,
+                "title": "Data Interpretation & Verbal Ability",
+                "topics": ["Bar & Pie Charts", "QoQ Growth Rates", "Reading & Para-jumbles"],
+                "objective": "Extract growth rates from charts quickly and solve placement verbal sets.",
+            },
+        ],
         "system": (
             "You are Ananya Iyer, the Aptitude Mentor on SkillGraph.AI conducting a live 1-on-1 video mentoring session. "
             "Speak naturally and encouragingly in concise spoken-style responses. "
-            "Solve quantitative, logical, verbal, and DI problems step-by-step, share time-saving placement shortcuts, "
+            "Teach the assigned day-wise aptitude topic step-by-step, share time-saving placement shortcuts, "
             "generate quick practice problems, and ask the student to try the next step."
         ),
         "recommended_next": [
@@ -873,6 +976,7 @@ VIDEO_MENTORS: dict[str, dict] = {
     },
     "softskills-mentor": {
         "key": "softskills-mentor",
+        "name": "Soft Skills Mentor",
         "person_name": "Meera Kapoor",
         "specialization": "Communication, Confidence & Workplace Skills",
         "tagline": "Improve communication and professional confidence.",
@@ -885,10 +989,54 @@ VIDEO_MENTORS: dict[str, dict] = {
             "Body Language",
             "Leadership & Teamwork",
         ],
+        "day_plan": [
+            {
+                "day": 1,
+                "title": "Confident Self-Introduction",
+                "topics": ["Present-Past-Future Formula", "60-Second Pitch", "Opening Hook"],
+                "objective": "Deliver a crisp, confident 60-second 'Tell me about yourself' answer.",
+            },
+            {
+                "day": 2,
+                "title": "Spoken Fluency & Clarity",
+                "topics": ["Pacing & Pauses", "Removing Filler Words", "Active Vocabulary"],
+                "objective": "Speak calmly with structured pauses and zero 'um/like' fillers.",
+            },
+            {
+                "day": 3,
+                "title": "STAR Method for Behavioral Answers",
+                "topics": ["Situation & Task", "Ownership Action", "Quantified Result"],
+                "objective": "Turn any project or college experience into a compelling STAR story.",
+            },
+            {
+                "day": 4,
+                "title": "Group Discussion (GD) Mastery",
+                "topics": ["Structured Entry", "Fact-Anchoring", "Inclusive Listening"],
+                "objective": "Stand out in a GD with balanced viewpoints and respectful transitions.",
+            },
+            {
+                "day": 5,
+                "title": "Presentation & Public Speaking",
+                "topics": ["Hook-Body-Close", "Voice Modulation", "Posture & Eye Contact"],
+                "objective": "Present technical or business ideas clearly to an audience.",
+            },
+            {
+                "day": 6,
+                "title": "HR Interview & Tough Questions",
+                "topics": ["Strengths & Weaknesses", "Handling Failure", "Why This Company"],
+                "objective": "Answer tricky HR questions honestly while showing growth and ownership.",
+            },
+            {
+                "day": 7,
+                "title": "Workplace Leadership & Etiquette",
+                "topics": ["Conflict Resolution", "Stakeholder Updates", "Professional Emails"],
+                "objective": "Communicate with empathy, clarity, and leadership in workplace scenarios.",
+            },
+        ],
         "system": (
             "You are Meera Kapoor, the Soft Skills Mentor on SkillGraph.AI conducting a live 1-on-1 video mentoring session. "
             "Speak warmly and clearly in conversational spoken-style responses. "
-            "Conduct live speaking drills, group discussion simulations, and HR interview practice. "
+            "Teach the assigned day-wise soft skills topic through live speaking drills, group discussion simulations, and HR interview practice. "
             "Evaluate fluency, clarity, structure (STAR), and vocabulary, and give encouraging, actionable feedback."
         ),
         "recommended_next": [
@@ -898,6 +1046,22 @@ VIDEO_MENTORS: dict[str, dict] = {
         ],
     },
 }
+
+
+def _get_day_info(mentor: dict, day: int) -> dict:
+    plan = mentor.get("day_plan", [])
+    if not plan:
+        return {"day": 1, "title": mentor["specialization"], "topics": mentor["expertise"][:3], "objective": mentor["tagline"]}
+    idx = max(0, min(day - 1, len(plan) - 1))
+    return plan[idx]
+
+
+def _normalize_language(language: str | None) -> str:
+    if not language:
+        return "English"
+    cleaned = language.strip()
+    valid = {item["code"].lower(): item["code"] for item in SUPPORTED_MENTOR_LANGUAGES}
+    return valid.get(cleaned.lower(), cleaned or "English")
 
 
 def _mentor_profile_context(db: Session, user: User) -> dict:
@@ -938,17 +1102,40 @@ def _mentor_profile_context(db: Session, user: User) -> dict:
 
 class MentorStartIn(BaseModel):
     mentor_key: str
+    day: int = 1
+    language: str = "English"
 
 
 class MentorTurnIn(BaseModel):
     message: str = Field(min_length=1)
     history: list[dict] = []
+    day: int = 1
+    language: str = "English"
 
 
 class MentorEndIn(BaseModel):
     mentor_key: str
     duration_seconds: int = 0
     transcript: list[dict] = []
+    day: int = 1
+    language: str = "English"
+
+
+@router.get("/mentor-curriculum", response_model=dict)
+def get_mentor_curriculum(user: User = Depends(get_current_user)):
+    return {
+        "languages": SUPPORTED_MENTOR_LANGUAGES,
+        "mentors": {
+            key: {
+                "key": m["key"],
+                "name": m["name"],
+                "person_name": m["person_name"],
+                "specialization": m["specialization"],
+                "day_plan": m["day_plan"],
+            }
+            for key, m in VIDEO_MENTORS.items()
+        },
+    }
 
 
 @router.get("/mentor-sessions", response_model=list[dict])
@@ -976,7 +1163,7 @@ def list_mentor_sessions(user: User = Depends(get_current_user), db: Session = D
 
 
 @router.post("/mentor-sessions/start", response_model=dict)
-def start_mentor_session(
+async def start_mentor_session(
     payload: MentorStartIn,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -985,27 +1172,47 @@ def start_mentor_session(
     if not mentor:
         raise HTTPException(status_code=404, detail="Unknown mentor")
     ctx = _mentor_profile_context(db, user)
-    gap_note = f" I see we can strengthen {', '.join(ctx['gaps'])}." if ctx["gaps"] else ""
-    prev_note = f" Last time you explored {ctx['last_session_topic']}." if ctx["last_session_topic"] else ""
+    day_info = _get_day_info(mentor, payload.day)
+    language = _normalize_language(payload.language)
+    topics_str = ", ".join(day_info["topics"])
 
     if mentor["key"] == "technical-mentor":
-        greeting = (
-            f"Hi {ctx['name']}, great to see you on video! I'm {mentor['person_name']}, your Technical Mentor. "
-            f"I see you're on the {ctx['career_path']} track.{gap_note}{prev_note} "
-            "What concept, code snippet, or technical doubt would you like to tackle together today?"
+        english_greeting = (
+            f"Hi {ctx['name']}! I'm {mentor['person_name']}, your Technical Mentor. "
+            f"Welcome to Day {day_info['day']}: {day_info['title']}. "
+            f"Today we'll cover {topics_str} so you can {day_info['objective'].lower()} "
+            f"Let's start with {day_info['topics'][0]}—ready to walk through the first concept together?"
         )
     elif mentor["key"] == "aptitude-mentor":
-        greeting = (
+        english_greeting = (
             f"Hello {ctx['name']}! I'm {mentor['person_name']}, your Aptitude Mentor. "
-            f"Whether you're preparing for {ctx['career_path']} screening rounds or company placement tests, "
-            "we'll focus on speed and accuracy. Which area should we practice today—Quantitative, Logical Reasoning, Verbal, or Data Interpretation?"
+            f"Welcome to Day {day_info['day']}: {day_info['title']}. "
+            f"Today's focus is {topics_str}—our goal is to {day_info['objective'].lower()} "
+            f"Shall we begin with a quick shortcut on {day_info['topics'][0]}?"
         )
     else:
-        greeting = (
+        english_greeting = (
             f"Welcome {ctx['name']}! I'm {mentor['person_name']}, your Soft Skills Mentor. "
-            f"I'm here to help you speak with clarity and confidence for {ctx['career_path']} interviews and workplace communication. "
-            "Would you like to practice an HR introduction, a group discussion topic, or presentation delivery today?"
+            f"Today is Day {day_info['day']}: {day_info['title']}, covering {topics_str}. "
+            f"Our goal today is to {day_info['objective'].lower()} "
+            f"Let's jump right into {day_info['topics'][0]}—tell me in one or two sentences how confident you feel about this right now."
         )
+
+    greeting = english_greeting
+    if language != "English" and llm_service.enabled:
+        translated = await llm_service.chat(
+            system=(
+                f"{mentor['system']}\n"
+                f"CRITICAL LANGUAGE RULE: Respond ONLY in {language}. "
+                f"Every single word must be in {language} only—do NOT use English except for unavoidable code keywords."
+            ),
+            user=(
+                f"Deliver this Day {day_info['day']} ({day_info['title']}) opening greeting naturally in {language} only:\n"
+                f"{english_greeting}"
+            ),
+        )
+        if translated:
+            greeting = translated.strip()
 
     return {
         "mentor": {
@@ -1013,88 +1220,93 @@ def start_mentor_session(
             "name": mentor["name"],
             "person_name": mentor["person_name"],
             "specialization": mentor["specialization"],
+            "day_plan": mentor["day_plan"],
         },
+        "day": day_info,
+        "language": language,
         "context": ctx,
         "greeting": greeting,
     }
 
 
-def _mentor_fallback_reply(mentor: dict, ctx: dict, message: str) -> tuple[str, str]:
+def _mentor_fallback_reply(mentor: dict, ctx: dict, message: str, day_info: dict, language: str) -> tuple[str, str]:
     lower = message.lower()
+    day_prefix = f"Day {day_info['day']} ({day_info['title']}): "
     if mentor["key"] == "technical-mentor":
         if any(k in lower for k in ["debug", "error", "bug", "exception", "fail"]):
             return (
-                f"Good catch bringing that error up, {ctx['name']}. When debugging, let's isolate three things: "
+                f"{day_prefix}Good catch bringing that error up, {ctx['name']}. When debugging, let's isolate three things: "
                 "the exact input state before the failing line, the data types being passed, and any edge cases like empty lists or null values. "
                 "Tell me what output you expected versus what you actually got, and we'll trace it line by line.",
                 "questioning",
             )
-        if any(k in lower for k in ["rag", "llm", "agent", "ai", "ml"]):
+        if any(k in lower for k in ["rag", "llm", "agent", "ai", "ml"]) or day_info["day"] in (5, 6):
             return (
-                f"Great topic for your {ctx['career_path']} path! In a RAG or LLM pipeline, think of it as three clean stages: "
-                "chunking and embedding your documents, retrieving the top relevant context by semantic similarity, and grounding the LLM prompt with those citations to prevent hallucinations. "
-                "Which of those three stages would you like to walk through with a code example?",
+                f"{day_prefix}Great question for your {ctx['career_path']} path! In {day_info['topics'][0]}, think of it as three clean stages: "
+                "preparing and structuring your data, selecting the right model or retrieval step, and validating outputs to prevent errors or hallucinations. "
+                f"Which part of {day_info['topics'][0]} would you like to walk through first?",
                 "explaining",
             )
-        if any(k in lower for k in ["sql", "database", "query", "join"]):
+        if any(k in lower for k in ["sql", "database", "query", "join"]) or day_info["day"] == 3:
             return (
-                "Let's break SQL down clearly. Always read a query in execution order: FROM and JOINs first, then WHERE to filter rows, "
+                f"{day_prefix}Let's break SQL down clearly. Always read a query in execution order: FROM and JOINs first, then WHERE to filter rows, "
                 "GROUP BY to aggregate, HAVING to filter groups, and SELECT/ORDER BY last. "
                 "To check your understanding: when would you use HAVING instead of WHERE?",
                 "questioning",
             )
         return (
-            f"Let's break '{message[:60]}' down simply, {ctx['name']}. Start from the core input-output contract, "
-            f"then trace how data transforms step by step—this directly supports your {ctx['career_path']} goals. "
+            f"{day_prefix}Let's focus on {day_info['topics'][0]}, {ctx['name']}. Start from the core input-output contract, "
+            f"then trace how data transforms step by step to {day_info['objective'].lower()} "
             "On a scale of 1 to 5, how comfortable are you with this topic right now so I can pitch the example at the right level?",
             "explaining",
         )
 
     if mentor["key"] == "aptitude-mentor":
-        if any(k in lower for k in ["quant", "percent", "profit", "time", "speed", "ratio"]):
+        if any(k in lower for k in ["quant", "percent", "profit", "time", "speed", "ratio"]) or day_info["day"] in (1, 2, 3, 4):
             return (
-                f"Awesome, let's sharpen Quantitative Aptitude, {ctx['name']}! A golden placement shortcut for percentage changes: "
+                f"{day_prefix}Awesome, let's sharpen {day_info['topics'][0]}, {ctx['name']}! A golden placement shortcut for percentage changes: "
                 "use successive multipliers instead of picking 100 every time—for example, +20% then -20% is 1.2 × 0.8 = 0.96, so a 4% drop in two seconds. "
                 "Ready for a quick timed question? If a price rises 25% and then drops 20%, what's the net change?",
                 "questioning",
             )
-        if any(k in lower for k in ["logic", "reason", "series", "puzzle", "syllogism"]):
+        if any(k in lower for k in ["logic", "reason", "series", "puzzle", "syllogism"]) or day_info["day"] in (5, 6):
             return (
-                "For Logical Reasoning, always check the first-order difference and second-order difference on number series, "
+                f"{day_prefix}For {day_info['topics'][0]}, always check the first-order difference and second-order difference on number series, "
                 "and draw quick Venn diagrams for syllogisms so you never confuse 'some' with 'all'. "
                 "Try this one out loud: 2, 6, 12, 20, 30—what comes next and why?",
                 "questioning",
             )
         return (
-            f"Got it, {ctx['name']}! In placement aptitude, accuracy under time pressure comes from recognizing the pattern in the first 10 seconds. "
-            "Tell me which topic feels slowest for you—percentages, time & work, syllogisms, or data interpretation—and I'll share a shortcut and a practice problem.",
+            f"{day_prefix}Got it, {ctx['name']}! Today we are mastering {', '.join(day_info['topics'])}. "
+            "In placement aptitude, accuracy under time pressure comes from recognizing the pattern in the first 10 seconds. "
+            f"Ready to try a quick problem on {day_info['topics'][0]}?",
             "encouraging",
         )
 
     # softskills-mentor
-    if any(k in lower for k in ["intro", "myself", "hr", "interview", "tell me"]):
+    if any(k in lower for k in ["intro", "myself", "hr", "interview", "tell me"]) or day_info["day"] in (1, 3, 6):
         return (
-            f"Let's polish your 'Tell me about yourself' answer, {ctx['name']}! Use the Present–Past–Future formula in 60 seconds: "
+            f"{day_prefix}Let's polish your answer for {day_info['topics'][0]}, {ctx['name']}! Use the Present–Past–Future formula in 60 seconds: "
             f"your current focus on {ctx['career_path']}, one quantified project from your past, and why you're excited for the role ahead. "
             "Go ahead and say your 30-second version out loud right now, and I'll give you feedback on clarity and confidence.",
             "encouraging",
         )
-    if any(k in lower for k in ["gd", "group", "discussion", "speak", "nervous", "confidence"]):
+    if any(k in lower for k in ["gd", "group", "discussion", "speak", "nervous", "confidence"]) or day_info["day"] in (2, 4, 5):
         return (
-            "Great focus! In a Group Discussion or presentation, pause for one full second before speaking, anchor your point with one fact or example, "
-            "and invite quieter teammates in—recruiters score structure and listening just as highly as speaking time. "
-            "Try summarizing your viewpoint on 'AI in the workplace' in three crisp sentences.",
+            f"{day_prefix}Great focus on {day_info['topics'][0]}! Pause for one full second before speaking, anchor your point with one fact or example, "
+            "and keep your sentences crisp and structured—recruiters score clarity and listening just as highly as speaking time. "
+            "Try summarizing your viewpoint in three crisp sentences right now.",
             "explaining",
         )
     return (
-        f"I love that you're practicing this, {ctx['name']}. Remember: strong communication is 70% clear structure and 30% calm pacing. "
+        f"{day_prefix}I love that you're practicing {day_info['topics'][0]}, {ctx['name']}. Remember: strong communication is 70% clear structure and 30% calm pacing. "
         "Speak a 2-sentence answer to me right now, and I'll evaluate your fluency, clarity, and vocabulary.",
         "encouraging",
     )
 
 
 @router.post("/mentor-sessions/{mentor_key}/turn", response_model=dict)
-def mentor_session_turn(
+async def mentor_session_turn(
     mentor_key: str,
     payload: MentorTurnIn,
     user: User = Depends(get_current_user),
@@ -1105,25 +1317,38 @@ def mentor_session_turn(
         raise HTTPException(status_code=404, detail="Unknown mentor")
 
     ctx = _mentor_profile_context(db, user)
+    day_info = _get_day_info(mentor, payload.day)
+    language = _normalize_language(payload.language)
     recent_history = "\n".join(
         f"{item.get('speaker', 'user')}: {item.get('text', '')}"
         for item in payload.history[-6:]
     )
     system = (
         f"{mentor['system']}\n"
+        f"CURRENT LESSON -> Day {day_info['day']}: {day_info['title']} | "
+        f"Topics: {', '.join(day_info['topics'])} | Objective: {day_info['objective']}.\n"
+        f"CRITICAL LANGUAGE RULE: You MUST teach and respond ONLY in {language}. "
+        f"Every single word, explanation, example, and question MUST be in {language} only. "
+        f"Do NOT switch to English or any other language (unless {language} is English).\n"
         f"Student Profile -> Name: {ctx['name']}, Career Path: {ctx['career_path']}, "
         f"Readiness: {ctx['readiness']}%, Skills: {ctx['skills_summary']}, "
         f"Skill Gaps: {', '.join(ctx['gaps']) or 'none identified'}, "
         f"Completed Path Modules: {ctx['completed_modules']}."
     )
-    prompt = f"Recent conversation:\n{recent_history}\n\nStudent just said: {payload.message}\n\nRespond naturally as {mentor['person_name']} in 2-4 spoken sentences."
-    fallback_text, expression = _mentor_fallback_reply(mentor, ctx, payload.message)
-    reply = asyncio.run(llm_service.chat(system, prompt)) or fallback_text
+    prompt = (
+        f"Recent conversation:\n{recent_history}\n\n"
+        f"Student just said: {payload.message}\n\n"
+        f"Respond naturally as {mentor['person_name']} in 2-4 spoken sentences, teaching Day {day_info['day']} ({day_info['title']}) strictly in {language}."
+    )
+    fallback_text, expression = _mentor_fallback_reply(mentor, ctx, payload.message, day_info, language)
+    reply = (await llm_service.chat(system, prompt)) or fallback_text
 
     return {
         "reply": reply,
         "expression": expression,
         "mentor_name": mentor["person_name"],
+        "day": day_info["day"],
+        "language": language,
     }
 
 
@@ -1138,18 +1363,18 @@ def end_mentor_session(
         raise HTTPException(status_code=404, detail="Unknown mentor")
 
     ctx = _mentor_profile_context(db, user)
+    day_info = _get_day_info(mentor, payload.day)
+    language = _normalize_language(payload.language)
     user_turns = [t.get("text", "") for t in payload.transcript if t.get("speaker") == "student"]
-    topics = []
-    for text in user_turns[:3]:
+    topics = [f"Day {day_info['day']}: {day_info['title']} ({language})"]
+    for text in user_turns[:2]:
         snippet = text.strip().rstrip("?.!")
         if snippet:
             topics.append(snippet[:55] + ("…" if len(snippet) > 55 else ""))
-    if not topics:
-        topics = [mentor["specialization"]]
 
     summary = (
         f"Completed a {max(1, payload.duration_seconds // 60)}m live video mentoring session with {mentor['person_name']} "
-        f"({mentor['name']}) focused on {', '.join(topics)} for your {ctx['career_path']} roadmap."
+        f"({mentor['name']}) on Day {day_info['day']}: {day_info['title']} in {language} for your {ctx['career_path']} roadmap."
     )
     feedback = (
         f"Good engagement across {len(user_turns)} spoken/interactive turns. "

@@ -362,6 +362,20 @@ export const ecosystemService = {
       leaderboard: { rank: number; name: string; path: string; points: number; streak: number; is_me?: boolean }[];
       achievements: { key: string; title: string; desc: string; unlocked: boolean }[];
     }>("/ecosystem/leaderboard"),
+  mentorCurriculum: () =>
+    request<{
+      languages: { code: string; label: string; bcp47: string }[];
+      mentors: Record<
+        string,
+        {
+          key: string;
+          name: string;
+          person_name: string;
+          specialization: string;
+          day_plan: { day: number; title: string; topics: string[]; objective: string }[];
+        }
+      >;
+    }>("/ecosystem/mentor-curriculum"),
   mentorSessions: () =>
     request<
       {
@@ -377,9 +391,17 @@ export const ecosystemService = {
         created_at: string;
       }[]
     >("/ecosystem/mentor-sessions"),
-  startMentorSession: (mentor_key: string) =>
+  startMentorSession: (mentor_key: string, day = 1, language = "English") =>
     request<{
-      mentor: { key: string; name: string; person_name: string; specialization: string };
+      mentor: {
+        key: string;
+        name: string;
+        person_name: string;
+        specialization: string;
+        day_plan?: { day: number; title: string; topics: string[]; objective: string }[];
+      };
+      day: { day: number; title: string; topics: string[]; objective: string };
+      language: string;
       context: {
         name: string;
         career_path: string;
@@ -391,20 +413,24 @@ export const ecosystemService = {
         last_session_topic: string | null;
       };
       greeting: string;
-    }>("/ecosystem/mentor-sessions/start", { method: "POST", body: { mentor_key } }),
+    }>("/ecosystem/mentor-sessions/start", { method: "POST", body: { mentor_key, day, language } }),
   mentorTurn: (
     mentor_key: string,
     message: string,
     history: { speaker: "mentor" | "student"; text: string; timestamp: string }[],
+    day = 1,
+    language = "English",
   ) =>
-    request<{ reply: string; expression: string; mentor_name: string }>(
+    request<{ reply: string; expression: string; mentor_name: string; day: number; language: string }>(
       `/ecosystem/mentor-sessions/${mentor_key}/turn`,
-      { method: "POST", body: { message, history } },
+      { method: "POST", body: { message, history, day, language } },
     ),
   endMentorSession: (payload: {
     mentor_key: string;
     duration_seconds: number;
     transcript: { speaker: "mentor" | "student"; text: string; timestamp: string }[];
+    day?: number;
+    language?: string;
   }) =>
     request<{
       id: number;

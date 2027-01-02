@@ -105,37 +105,58 @@ def test_referrals_projects_agents_tools_linkedin_readiness(client, auth):
 
 
 def test_ai_video_mentor_session_lifecycle(client, auth):
-    start = client.post(
-        "/api/ecosystem/mentor-sessions/start",
-        headers=auth,
-        json={"mentor_key": "technical-mentor"},
-    )
-    assert start.status_code == 200
-    assert "greeting" in start.json()
+    curriculum = client.get("/api/ecosystem/mentor-curriculum", headers=auth)
+    assert curriculum.status_code == 200
+    curr_data = curriculum.json()
+    assert len(curr_data["languages"]) >= 5
+    for key in ("technical-mentor", "aptitude-mentor", "softskills-mentor"):
+        assert len(curr_data["mentors"][key]["day_plan"]) == 7
 
-    turn = client.post(
-        "/api/ecosystem/mentor-sessions/technical-mentor/turn",
-        headers=auth,
-        json={"message": "Explain RAG architecture in simple terms", "history": []},
-    )
-    assert turn.status_code == 200
-    assert turn.json()["reply"]
+    for mentor_key, expected_name, day in [
+        ("technical-mentor", "Technical Mentor", 2),
+        ("aptitude-mentor", "Aptitude Mentor", 3),
+        ("softskills-mentor", "Soft Skills Mentor", 1),
+    ]:
+        start = client.post(
+            "/api/ecosystem/mentor-sessions/start",
+            headers=auth,
+            json={"mentor_key": mentor_key, "day": day, "language": "Hindi"},
+        )
+        assert start.status_code == 200
+        start_data = start.json()
+        assert "greeting" in start_data
+        assert start_data["mentor"]["name"] == expected_name
+        assert start_data["day"]["day"] == day
+        assert start_data["language"] == "Hindi"
 
-    end = client.post(
-        "/api/ecosystem/mentor-sessions/end",
-        headers=auth,
-        json={
-            "mentor_key": "technical-mentor",
-            "duration_seconds": 125,
-            "transcript": [
-                {"speaker": "student", "text": "Explain RAG architecture", "timestamp": "2026-12-31T10:00:00Z"},
-                {"speaker": "mentor", "text": turn.json()["reply"], "timestamp": "2026-12-31T10:00:05Z"},
-            ],
-        },
-    )
-    assert end.status_code == 201
-    assert end.json()["mentor_name"] == "Technical Mentor"
+        turn = client.post(
+            f"/api/ecosystem/mentor-sessions/{mentor_key}/turn",
+            headers=auth,
+            json={"message": "Explain today's topic with an example", "history": [], "day": day, "language": "Hindi"},
+        )
+        assert turn.status_code == 200
+        assert turn.json()["reply"]
+        assert turn.json()["day"] == day
+        assert turn.json()["language"] == "Hindi"
+
+        end = client.post(
+            "/api/ecosystem/mentor-sessions/end",
+            headers=auth,
+            json={
+                "mentor_key": mentor_key,
+                "duration_seconds": 125,
+                "day": day,
+                "language": "Hindi",
+                "transcript": [
+                    {"speaker": "student", "text": "Explain today's topic", "timestamp": "2026-12-31T10:00:00Z"},
+                    {"speaker": "mentor", "text": turn.json()["reply"], "timestamp": "2026-12-31T10:00:05Z"},
+                ],
+            },
+        )
+        assert end.status_code == 201
+        assert end.json()["mentor_name"] == expected_name
+        assert f"Day {day}:" in end.json()["topics"][0]
 
     history = client.get("/api/ecosystem/mentor-sessions", headers=auth)
     assert history.status_code == 200
-    assert len(history.json()) >= 1
+    assert len(history.json()) >= 3
