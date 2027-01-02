@@ -30,6 +30,8 @@ from app.modules.mentors.teaching_engine import (
     build_whiteboard_for_stage,
     evaluate_assessment,
     evaluate_exercise,
+    localized_greeting,
+    localized_turn_reply,
 )
 from app.services.gamification_service import points_summary
 from app.services.skill_service import user_scores
@@ -1567,20 +1569,33 @@ async def start_mentor_session(
         )
 
     greeting = english_greeting
-    if language != "English" and llm_service.enabled:
-        translated = await llm_service.chat(
-            system=(
-                f"{mentor['system']}\n"
-                f"CRITICAL LANGUAGE RULE: Respond ONLY in {language}. "
-                f"Every single word must be in {language} only—do NOT use English except for unavoidable code keywords."
-            ),
-            user=(
-                f"Deliver this opening greeting for topic '{lesson['topic_title']}' naturally in {language} only:\n"
-                f"{english_greeting}"
-            ),
-        )
+    if language != "English":
+        translated = None
+        if llm_service.enabled:
+            translated = await llm_service.chat(
+                system=(
+                    f"{mentor['system']}\n"
+                    f"CRITICAL LANGUAGE RULE: Respond ONLY in {language}. "
+                    f"Every single word must be in {language} only—do NOT use English except for unavoidable code keywords."
+                ),
+                user=(
+                    f"Deliver this opening greeting for topic '{lesson['topic_title']}' naturally in {language} only:\n"
+                    f"{english_greeting}"
+                ),
+            )
         if translated:
             greeting = translated.strip()
+        else:
+            greeting = (
+                localized_greeting(
+                    language,
+                    ctx["name"],
+                    mentor["person_name"],
+                    ctx["career_path"],
+                    lesson["topic_title"],
+                )
+                or english_greeting
+            )
 
     return {
         "mentor": {
@@ -1748,6 +1763,10 @@ async def mentor_session_turn(
         f"(stage: {next_stage}) strictly in {language}, referencing the teaching board and ending with a quick check-for-understanding question."
     )
     fallback_text, expression = _mentor_fallback_reply(mentor, ctx, payload.message, day_info, language)
+    if language != "English":
+        localized = localized_turn_reply(language, mentor_key, ctx["name"], lesson["topic_title"])
+        if localized:
+            fallback_text = localized
     reply = (await llm_service.chat(system, prompt)) or fallback_text
 
     return {

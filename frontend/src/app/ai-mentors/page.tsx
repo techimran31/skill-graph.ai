@@ -168,6 +168,8 @@ export default function AIMentorsPage() {
   const [micMuted, setMicMuted] = useState(false);
   const [micBlocked, setMicBlocked] = useState(false);
   const [camOn, setCamOn] = useState(false);
+  const [subtitlesOn, setSubtitlesOn] = useState(true);
+  const [voicesLoaded, setVoicesLoaded] = useState(0);
   const [typedInput, setTypedInput] = useState("");
   const [callError, setCallError] = useState<string | null>(null);
   const [expandedSessionId, setExpandedSessionId] = useState<number | null>(null);
@@ -232,13 +234,21 @@ export default function AIMentorsPage() {
     return () => clearInterval(id);
   }, [activeMentor, isPaused]);
 
-  // Cleanup camera & speech on unmount
+  // Cleanup camera & speech on unmount + listen for browser TTS voiceschanged
   useEffect(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      const onVoices = () => setVoicesLoaded((n) => n + 1);
+      window.speechSynthesis.addEventListener?.("voiceschanged", onVoices);
+      return () => {
+        window.speechSynthesis.removeEventListener?.("voiceschanged", onVoices);
+        if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+        window.speechSynthesis.cancel();
+        streamRef.current?.getTracks().forEach((t) => t.stop());
+        recognitionRef.current?.stop();
+      };
+    }
     return () => {
       if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
       streamRef.current?.getTracks().forEach((t) => t.stop());
       recognitionRef.current?.stop();
     };
@@ -273,15 +283,19 @@ export default function AIMentorsPage() {
       const preferred =
         voices.find((v) => v.lang.toLowerCase() === bcp47Lang.toLowerCase()) ??
         voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ??
-        voices.find((v) => v.lang.startsWith("en-IN")) ??
-        voices.find((v) => v.lang.startsWith("en"));
-      if (preferred) utterance.voice = preferred;
+        (langPrefix === "en"
+          ? voices.find((v) => v.lang.startsWith("en-IN")) ?? voices.find((v) => v.lang.startsWith("en"))
+          : undefined);
+      if (preferred) {
+        utterance.voice = preferred;
+        utterance.lang = preferred.lang;
+      }
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => setIsSpeaking(false);
       utterance.onerror = () => setIsSpeaking(false);
       window.speechSynthesis.speak(utterance);
     },
-    [activeLangObj.bcp47],
+    [activeLangObj.bcp47, voicesLoaded],
   );
 
   const interruptMentorSpeech = useCallback(() => {
@@ -679,13 +693,15 @@ export default function AIMentorsPage() {
                               : "Ready"}
                   </div>
 
-                  <div className="absolute inset-x-3 bottom-3 rounded-xl bg-black/75 px-3 py-2 text-center text-xs leading-5 text-slate-100 backdrop-blur">
-                    {interimText ? (
-                      <span className="text-emerald-300">You: {interimText}</span>
-                    ) : (
-                      <span>{liveCaption}</span>
-                    )}
-                  </div>
+                  {subtitlesOn && (liveCaption || interimText) && (
+                    <div className="absolute inset-x-3 bottom-3 rounded-xl bg-black/75 px-3 py-2 text-center text-xs leading-5 text-slate-100 backdrop-blur">
+                      {interimText ? (
+                        <span className="text-emerald-300">You: {interimText}</span>
+                      ) : (
+                        <span>{liveCaption}</span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Live Conversation Transcript */}
@@ -789,6 +805,19 @@ export default function AIMentorsPage() {
                 )}
               >
                 {isPaused ? "Resume Teaching" : "Pause Teaching"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubtitlesOn((s) => !s)}
+                className={cn(
+                  "rounded-full px-4 py-2.5 text-xs font-semibold transition",
+                  subtitlesOn
+                    ? "bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/50"
+                    : "bg-white/10 text-slate-300 hover:bg-white/20",
+                )}
+              >
+                {subtitlesOn ? "Subtitles: ON" : "Subtitles: OFF"}
               </button>
 
               <button

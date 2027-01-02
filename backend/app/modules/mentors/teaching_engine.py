@@ -707,3 +707,79 @@ def evaluate_assessment(lesson: dict[str, Any], answers: list[int]) -> dict[str,
             else f"Score {score}% ({correct_count}/{len(questions)}). Review the whiteboard explanations and retry (60% needed to complete topic)."
         ),
     }
+
+
+LOCALIZED_GREETING_TEMPLATES: dict[str, str] = {
+    "Hindi": "नमस्ते {name}! मैं {person_name} हूँ। आपके {career_path} रोडमैप के लिए आज का विषय '{topic}' है। आइए बोर्ड पर इसकी मुख्य अवधारणा से शुरुआत करते हैं—क्या आप तैयार हैं?",
+    "Telugu": "నమస్కారం {name}! నేను {person_name}. మీ {career_path} రోడ్‌మ్యాప్‌లో ఈ రోజు అంశం '{topic}'. బోర్డుపై ఉన్న ముఖ్యమైన కాన్సెప్ట్‌తో మొదలుపెడదామా?",
+    "Tamil": "வணக்கம் {name}! நான் {person_name}. உங்கள் {career_path} பாடத்திட்டத்தில் இன்றைய தலைப்பு '{topic}'. பலகையில் உள்ள அடிப்படை கருத்தில் இருந்து தொடங்கலாமா?",
+    "Kannada": "ನಮಸ್ಕಾರ {name}! ನಾನು {person_name}. ನಿಮ್ಮ {career_path} ಮಾರ್ಗಸೂಚಿಯಲ್ಲಿ ಇಂದಿನ ವಿಷಯ '{topic}'. ಬೋರ್ಡ್‌ನಲ್ಲಿರುವ ಮೂಲ ಪರಿಕಲ್ಪನೆಯಿಂದ ಪ್ರಾರಂಭಿಸೋಣವೇ?",
+    "Malayalam": "നമസ്കാരം {name}! ഞാൻ {person_name}. നിങ്ങളുടെ {career_path} റോഡ്‌മാപ്പിൽ ഇന്നത്തെ വിഷയം '{topic}' ആണ്. ബോർഡിലെ പ്രധാന ആശയത്തിൽ നിന്ന് തുടങ്ങാമോ?",
+    "Marathi": "नमस्कार {name}! मी {person_name} आहे. तुमच्या {career_path} रोडमॅपमधील आजचा विषय '{topic}' आहे. आपण बोर्डवरील मूळ संकल्पनेपासून सुरुवात करूया का?",
+    "Bengali": "নমস্কার {name}! আমি {person_name}। আপনার {career_path} রোডম্যাপে আজকের বিষয় '{topic}'। বোর্ডের মূল ধারণা দিয়ে কি শুরু করব?",
+    "Spanish": "¡Hola {name}! Soy {person_name}. En tu ruta de {career_path}, hoy aprenderemos '{topic}'. ¿Empezamos revisando el concepto principal en la pizarra?",
+    "French": "Bonjour {name} ! Je suis {person_name}. Dans votre parcours {career_path}, nous étudions aujourd'hui '{topic}'. Commençons par le concept clé sur le tableau ?",
+}
+
+LOCALIZED_REPLY_TEMPLATES: dict[str, dict[str, str]] = {
+    "Hindi": {
+        "technical-mentor": "बहुत अच्छा सवाल, {name}! '{topic}' में पहले इनपुट और आउटपुट को स्पष्ट करें, फिर बोर्ड पर दिए गए सिंटैक्स और उदाहरण को देखें। क्या आप इस पर एक छोटा कोड अभ्यास करना चाहेंगे?",
+        "aptitude-mentor": "शाबाश {name}! '{topic}' के लिए समय बचाने की ट्रिक याद रखें: पहले पैटर्न पहचानें और विकल्पों को एलिमिनेट करें। क्या आप बोर्ड पर लेवल 1 का प्रश्न हल करने के लिए तैयार हैं?",
+        "softskills-mentor": "बहुत बढ़िया {name}! '{topic}' का अभ्यास करते समय स्पष्ट और छोटे वाक्यों का उपयोग करें और बीच में 1 सेकंड का विराम लें। कृपया अपना 2-वाक्य का उत्तर बोलकर बताएं।",
+    },
+    "Telugu": {
+        "technical-mentor": "మంచి ప్రశ్న {name}! '{topic}' లో ముందుగా ఇన్‌పుట్ మరియు అవుట్‌పుట్‌ను అర్థం చేసుకుని, బోర్డుపై ఉన్న సింటాక్స్ మరియు ఉదాహరణను చూడండి. ఒక చిన్న కోడింగ్ వ్యాయామం చేద్దామా?",
+        "aptitude-mentor": "బాగుంది {name}! '{topic}' కోసం సులభమైన షార్ట్‌కట్ గుర్తుంచుకోండి: ముందుగా ప్యాటర్న్‌ను గుర్తించి ఆప్షన్లను ఎలిమিনেట్ చేయండి. బోర్డుపై లెవల్ 1 ప్రశ్న ప్రయత్నిస్తారా?",
+        "softskills-mentor": "చాలా బాగుంది {name}! '{topic}' సాధన చేసేటప్పుడు స్పష్టమైన చిన్న వాక్యాలు వాడండి. ఇప్పుడు మీ 2-వాక్యాల సమాధానాన్ని చెప్పండి.",
+    },
+    "Tamil": {
+        "technical-mentor": "நல்ல கேள்வி {name}! '{topic}' பாடத்தில் முதலில் உள்ளீடு மற்றும் வெளியீட்டைப் புரிந்துகொண்டு பலகையில் உள்ள குறியீட்டைப் பாருங்கள். ஒரு சிறிய பயிற்சி செய்யலாமா?",
+        "aptitude-mentor": "சிறப்பு {name}! '{topic}' தலைப்பில் வேகமாகத் தீர்க்க முதலில் முறையைக் கண்டறியுங்கள். பலகையில் உள்ள முதல் கேள்வியை முயற்சிக்கிறீர்களா?",
+        "softskills-mentor": "அருமை {name}! '{topic}' பயிற்சியில் தெளிவான சிறு வாக்கியங்களைப் பயன்படுத்துங்கள். இப்போது உங்கள் பதிலை இரண்டு வாக்கியங்களில் கூறுங்கள்.",
+    },
+    "Kannada": {
+        "technical-mentor": "ಒಳ್ಳೆಯ ಪ್ರಶ್ನೆ {name}! '{topic}' ನಲ್ಲಿ ಮೊದಲು ಇನ್‌ಪುಟ್ ಮತ್ತು ಔಟ್‌ಪುಟ್ ಅರ್ಥಮಾಡಿಕೊಂಡು ಬೋರ್ಡ್‌ನಲ್ಲಿರುವ ಉದಾಹರಣೆಯನ್ನು ನೋಡಿ. ಒಂದು ಸಣ್ಣ ಕೋಡ್ ಅಭ್ಯಾಸ ಮಾಡೋಣವೇ?",
+        "aptitude-mentor": "ಶಾಭಾಷ್ {name}! '{topic}' ಗಾಗಿ ಶಾರ್ಟ್‌ಕಟ್ ಬಳಸಿ: ಮೊದಲು ಮಾದರಿಯನ್ನು ಗುರುತಿಸಿ. ಬೋರ್ಡ್‌ನಲ್ಲಿರುವ ಮೊದಲ ಪ್ರಶ್ನೆಯನ್ನು ಪ್ರಯತ್ನಿಸಲು ಸಿದ್ಧರಿದ್ದೀರಾ?",
+        "softskills-mentor": "ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ {name}! '{topic}' ಅಭ್ಯಾಸ ಮಾಡುವಾಗ ಸ್ಪಷ್ಟವಾದ ಸಣ್ಣ ವಾಕ್ಯಗಳನ್ನು ಬಳಸಿ. ಈಗ ನಿಮ್ಮ ಉತ್ತರವನ್ನು ಎರಡು ವಾಕ್ಯಗಳಲ್ಲಿ ಹೇಳಿ.",
+    },
+    "Malayalam": {
+        "technical-mentor": "നല്ല ചോദ്യം {name}! '{topic}' പഠിക്കുമ്പോൾ ആദ്യം ഇൻപുട്ടും ഔട്ട്പുട്ടും മനസ്സിലാക്കി ബോർഡിലെ ഉദാഹരണം നോക്കൂ. നമുക്ക് ഒരു ചെറിയ പ്രോഗ്രാം പരിശീലിക്കാമോ?",
+        "aptitude-mentor": "മിടുക്കൻ {name}! '{topic}' വേഗത്തിൽ ചെയ്യാൻ ബോർഡിലെ എളുപ്പവഴി ഉപയോഗിക്കുക. ആദ്യ ചോദ്യം ചെയ്തു നോക്കാൻ തയ്യാറാണോ?",
+        "softskills-mentor": "വളരെ നന്ന് {name}! '{topic}' പരിശീലിക്കുമ്പോൾ വ്യക്തമായ ചെറിയ വാക്യങ്ങൾ ഉപയോഗിക്കുക. ഇപ്പോൾ നിങ്ങളുടെ ഉത്തരം രണ്ടു വാക്യത്തിൽ പറയൂ.",
+    },
+    "Marathi": {
+        "technical-mentor": "छान प्रश्न {name}! '{topic}' मध्ये आधी इनपुट आणि आउटपुट समजून घ्या आणि बोर्डवरील उदाहरण पहा. आपण एक छोटा कोडिंग सराव करूया का?",
+        "aptitude-mentor": "शाब्बास {name}! '{topic}' साठी वेळेची बचत करणारी ट्रिक वापरा आणि पॅटर्न ओळखा. बोर्डवरील लेव्हल 1 प्रश्न सोडवायला तयार आहात का?",
+        "softskills-mentor": "खूप छान {name}! '{topic}' सराव करताना स्पष्ट आणि लहान वाक्ये वापरा. कृपया तुमचे उत्तर दोन वाक्यांत सांगा.",
+    },
+    "Bengali": {
+        "technical-mentor": "দারুণ প্রশ্ন {name}! '{topic}'-এ প্রথমে ইনপুট এবং আউটপুট বুঝে বোর্ডের উদাহরণটি দেখুন। আমরা কি একটি ছোট কোডিং অনুশীলন করব?",
+        "aptitude-mentor": "খুব ভালো {name}! '{topic}' দ্রুত সমাধান করতে প্যাটার্নটি চিনুন এবং শর্টকাট ব্যবহার করুন। বোর্ডের প্রথম প্রশ্নটি সমাধান করতে প্রস্তুত?",
+        "softskills-mentor": "চমৎকার {name}! '{topic}' অনুশীলনের সময় স্পষ্ট ও ছোট বাক্য ব্যবহার করুন। এখন আপনার উত্তরটি দুটি বাক্যে বলুন।",
+    },
+    "Spanish": {
+        "technical-mentor": "¡Buena pregunta, {name}! En '{topic}', revisa primero la entrada y salida y luego el ejemplo en la pizarra. ¿Quieres intentar el ejercicio práctico?",
+        "aptitude-mentor": "¡Excelente, {name}! Para '{topic}', identifica el patrón en los primeros segundos y descarta opciones. ¿Probamos el problema de nivel 1 en la pizarra?",
+        "softskills-mentor": "¡Muy bien, {name}! Al practicar '{topic}', usa frases claras y haz una pausa breve antes de hablar. Comparte tu respuesta en dos frases.",
+    },
+    "French": {
+        "technical-mentor": "Bonne question, {name} ! Dans '{topic}', vérifie d'abord les entrées et sorties puis l'exemple au tableau. Veux-tu essayer l'exercice pratique ?",
+        "aptitude-mentor": "Bravo {name} ! Pour '{topic}', repère vite le modèle et élimine les mauvaises options. Prêt pour le problème niveau 1 sur le tableau ?",
+        "softskills-mentor": "Très bien, {name} ! Pour '{topic}', utilise des phrases courtes et claires. Dis-moi ta réponse en deux phrases.",
+    },
+}
+
+
+def localized_greeting(language: str, name: str, person_name: str, career_path: str, topic_title: str) -> str | None:
+    tpl = LOCALIZED_GREETING_TEMPLATES.get(language)
+    if not tpl:
+        return None
+    return tpl.format(name=name, person_name=person_name, career_path=career_path, topic=topic_title)
+
+
+def localized_turn_reply(language: str, mentor_key: str, name: str, topic_title: str) -> str | None:
+    lang_map = LOCALIZED_REPLY_TEMPLATES.get(language)
+    if not lang_map:
+        return None
+    tpl = lang_map.get(mentor_key) or lang_map.get("technical-mentor")
+    return tpl.format(name=name, topic=topic_title) if tpl else None
