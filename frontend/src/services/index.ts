@@ -397,12 +397,15 @@ export const ecosystemService = {
     language = "English",
     topic_id?: string,
     stage = "concept",
+    gender?: "male" | "female",
   ) =>
     request<{
       mentor: {
         key: string;
         name: string;
         person_name: string;
+        gender?: "male" | "female";
+        voice_identity?: string;
         specialization: string;
         day_plan?: { day: number; title: string; topics: string[]; objective: string }[];
       };
@@ -425,7 +428,7 @@ export const ecosystemService = {
       whiteboard?: Record<string, unknown>;
     }>("/ecosystem/mentor-sessions/start", {
       method: "POST",
-      body: { mentor_key, day, language, topic_id, stage },
+      body: { mentor_key, day, language, topic_id, stage, gender },
     }),
   mentorTurn: (
     mentor_key: string,
@@ -435,18 +438,20 @@ export const ecosystemService = {
     language = "English",
     topic_id?: string,
     stage = "concept",
+    gender?: "male" | "female",
   ) =>
     request<{
       reply: string;
       expression: string;
       mentor_name: string;
+      gender?: "male" | "female";
       day: number;
       language: string;
       stage?: string;
       whiteboard?: Record<string, unknown>;
     }>(`/ecosystem/mentor-sessions/${mentor_key}/turn`, {
       method: "POST",
-      body: { message, history, day, language, topic_id, stage },
+      body: { message, history, day, language, topic_id, stage, gender },
     }),
   endMentorSession: (payload: {
     mentor_key: string;
@@ -455,6 +460,7 @@ export const ecosystemService = {
     day?: number;
     language?: string;
     topic_id?: string;
+    gender?: "male" | "female";
   }) =>
     request<{
       id: number;

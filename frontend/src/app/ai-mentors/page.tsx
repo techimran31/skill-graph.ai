@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { Icon } from "@/components/navbar/icons";
 import { useApi } from "@/hooks/useApi";
 import { ecosystemService } from "@/services";
 import { cn, formatDate } from "@/utils";
-import { MentorAvatar, type AvatarExpression, type MentorKey } from "./MentorAvatar";
+import { MentorAvatar, type AvatarExpression, type MentorGender, type MentorKey } from "./MentorAvatar";
 import { MentorProgressDashboard, type SyllabusData } from "./MentorProgressDashboard";
 import {
   TeachingWhiteboard,
@@ -16,52 +16,142 @@ import {
   type WhiteboardPayload,
 } from "./TeachingWhiteboard";
 
+interface PersonaOption {
+  gender: MentorGender;
+  personName: string;
+  voiceIdentity: string;
+  voicePitch: number;
+  voiceRate: number;
+}
+
 interface MentorCardSpec {
   key: MentorKey;
   title: string;
-  personName: string;
   specialization: string;
   description: string;
   expertise: string[];
-  voicePitch: number;
-  voiceRate: number;
+  personas: Record<MentorGender, PersonaOption>;
 }
 
 const MENTORS: MentorCardSpec[] = [
   {
     key: "technical-mentor",
     title: "Technical Mentor",
-    personName: "Dr. Vikram Rao",
     specialization: "Roadmap-Linked Software, AI/ML & Full Stack",
     description:
       "Teaches your My Path career syllabus from absolute beginner to interview-ready using Concept, Syntax, Programs, Workflows & Interview Q&A.",
     expertise: ["Concept & Syntax", "Beginner–Adv Programs", "Code Practice", "Workflows", "Interview Q&A"],
-    voicePitch: 0.95,
-    voiceRate: 1.0,
+    personas: {
+      male: {
+        gender: "male",
+        personName: "Dr. Vikram Rao",
+        voiceIdentity: "Natural Male Voice · Clear & Analytical",
+        voicePitch: 0.88,
+        voiceRate: 0.98,
+      },
+      female: {
+        gender: "female",
+        personName: "Dr. Kavya Nair",
+        voiceIdentity: "Natural Female Voice · Warm & Structured",
+        voicePitch: 1.1,
+        voiceRate: 0.98,
+      },
+    },
   },
   {
     key: "aptitude-mentor",
     title: "Aptitude Mentor",
-    personName: "Ananya Iyer",
     specialization: "Quantitative, Logical, Verbal & Placement DI",
     description:
       "Builds placement speed and accuracy across Quant, Logical, Verbal, DI & Analytical Reasoning with Formulas, Easy Tricks & L1–L5 timed problems.",
     expertise: ["Quant & DI", "Logical & Verbal", "Formulas", "Easy Tricks", "Timed L1–L5 Drills"],
-    voicePitch: 1.08,
-    voiceRate: 1.02,
+    personas: {
+      male: {
+        gender: "male",
+        personName: "Rohan Deshmukh",
+        voiceIdentity: "Natural Male Voice · Crisp & Energetic",
+        voicePitch: 0.9,
+        voiceRate: 1.0,
+      },
+      female: {
+        gender: "female",
+        personName: "Ananya Iyer",
+        voiceIdentity: "Natural Female Voice · Encouraging & Precise",
+        voicePitch: 1.12,
+        voiceRate: 1.0,
+      },
+    },
   },
   {
     key: "softskills-mentor",
     title: "Soft Skills Mentor",
-    personName: "Meera Kapoor",
     specialization: "English Grammar, Communication & HR Interviews",
     description:
       "Develops English grammar, speaking fluency, GD/presentation skills & HR interview answers with live 8-dimension communication evaluation.",
     expertise: ["English Grammar", "Speaking Drills", "GD & Presentations", "HR & STAR", "8-Dim Evaluation"],
-    voicePitch: 1.05,
-    voiceRate: 0.98,
+    personas: {
+      male: {
+        gender: "male",
+        personName: "Arjun Malhotra",
+        voiceIdentity: "Natural Male Voice · Executive & Expressive",
+        voicePitch: 0.88,
+        voiceRate: 0.96,
+      },
+      female: {
+        gender: "female",
+        personName: "Meera Kapoor",
+        voiceIdentity: "Natural Female Voice · Articulate & Empathetic",
+        voicePitch: 1.1,
+        voiceRate: 0.97,
+      },
+    },
   },
 ];
+
+const MALE_VOICE_HINTS = [
+  "male", "man", "david", "mark", "daniel", "george", "rishi", "prabhat", "madhur",
+  "mohit", "mohan", "valluvar", "gagan", "midhun", "aarav", "manohar", "bashkar",
+  "james", "ryan", "guy", "alex", "tom", "oliver", "henri", "pablo", "diego", "jorge",
+];
+
+const FEMALE_VOICE_HINTS = [
+  "female", "woman", "zira", "samantha", "victoria", "karen", "moira", "tessa",
+  "veena", "heera", "swara", "neerja", "shruti", "pallavi", "sapna", "sohna",
+  "tanishaa", "hazel", "susan", "libby", "sonia", "aria", "jenny", "helena",
+  "sabina", "monica", "paulina", "hortense", "julie", "denise", "amelie",
+];
+
+function classifyVoiceGender(voice: SpeechSynthesisVoice): "male" | "female" | "unknown" {
+  const n = voice.name.toLowerCase();
+  if (MALE_VOICE_HINTS.some((h) => n.includes(h))) return "male";
+  if (FEMALE_VOICE_HINTS.some((h) => n.includes(h))) return "female";
+  return "unknown";
+}
+
+function selectGenderMatchedVoice(
+  voices: SpeechSynthesisVoice[],
+  bcp47Lang: string,
+  gender: MentorGender,
+): SpeechSynthesisVoice | undefined {
+  if (!voices.length) return undefined;
+  const langPrefix = bcp47Lang.split("-")[0].toLowerCase();
+  const opposite: MentorGender = gender === "male" ? "female" : "male";
+
+  const exactLang = voices.filter((v) => v.lang.toLowerCase() === bcp47Lang.toLowerCase());
+  const prefixLang = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
+  const candidates = exactLang.length ? exactLang : prefixLang;
+
+  const genderExact = candidates.find((v) => classifyVoiceGender(v) === gender);
+  if (genderExact) return genderExact;
+
+  const neutralInLang = candidates.find((v) => classifyVoiceGender(v) !== opposite);
+  if (neutralInLang) return neutralInLang;
+
+  if (langPrefix === "en") {
+    return voices.find((v) => v.lang.toLowerCase().startsWith("en") && classifyVoiceGender(v) === gender);
+  }
+  return undefined;
+}
 
 type DayTopic = {
   day: number;
@@ -78,15 +168,15 @@ type LanguageOption = {
 
 const DEFAULT_LANGUAGES: LanguageOption[] = [
   { code: "English", label: "English", bcp47: "en-IN" },
-  { code: "Hindi", label: "हिन्दी (Hindi)", bcp47: "hi-IN" },
-  { code: "Telugu", label: "తెలుగు (Telugu)", bcp47: "te-IN" },
-  { code: "Tamil", label: "தமிழ் (Tamil)", bcp47: "ta-IN" },
-  { code: "Kannada", label: "ಕನ್ನಡ (Kannada)", bcp47: "kn-IN" },
-  { code: "Malayalam", label: "മലയാളം (Malayalam)", bcp47: "ml-IN" },
-  { code: "Marathi", label: "मराठी (Marathi)", bcp47: "mr-IN" },
-  { code: "Bengali", label: "বাংলা (Bengali)", bcp47: "bn-IN" },
-  { code: "Spanish", label: "Español (Spanish)", bcp47: "es-ES" },
-  { code: "French", label: "Français (French)", bcp47: "fr-FR" },
+  { code: "Hindi", label: "à¤¹à¤¿à¤¨à¥à¤¦à¥€ (Hindi)", bcp47: "hi-IN" },
+  { code: "Telugu", label: "à°¤à±†à°²à±à°—à± (Telugu)", bcp47: "te-IN" },
+  { code: "Tamil", label: "à®¤à®®à®¿à®´à¯ (Tamil)", bcp47: "ta-IN" },
+  { code: "Kannada", label: "à²•à²¨à³à²¨à²¡ (Kannada)", bcp47: "kn-IN" },
+  { code: "Malayalam", label: "à´®à´²à´¯à´¾à´³à´‚ (Malayalam)", bcp47: "ml-IN" },
+  { code: "Marathi", label: "à¤®à¤°à¤¾à¤ à¥€ (Marathi)", bcp47: "mr-IN" },
+  { code: "Bengali", label: "à¦¬à¦¾à¦‚à¦²à¦¾ (Bengali)", bcp47: "bn-IN" },
+  { code: "Spanish", label: "EspaÃ±ol (Spanish)", bcp47: "es-ES" },
+  { code: "French", label: "FranÃ§ais (French)", bcp47: "fr-FR" },
 ];
 
 type TranscriptTurn = {
@@ -133,7 +223,49 @@ export default function AIMentorsPage() {
 
   const [dashboardMentorKey, setDashboardMentorKey] = useState<MentorKey>("technical-mentor");
   const [activeMentor, setActiveMentor] = useState<MentorCardSpec | null>(null);
+  const [selectedGenders, setSelectedGenders] = useState<Record<MentorKey, MentorGender>>({
+    "technical-mentor": "male",
+    "aptitude-mentor": "female",
+    "softskills-mentor": "female",
+  });
   const [selectedLanguage, setSelectedLanguage] = useState<string>("English");
+
+  // Load persisted mentor gender & language preferences
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const savedGenders = window.localStorage.getItem("skillgraph_mentor_genders");
+      if (savedGenders) {
+        const parsed = JSON.parse(savedGenders);
+        setSelectedGenders((prev) => ({ ...prev, ...parsed }));
+      }
+      const savedLang = window.localStorage.getItem("skillgraph_mentor_language");
+      if (savedLang) setSelectedLanguage(savedLang);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  function updateMentorGender(mentorKey: MentorKey, gender: MentorGender) {
+    setSelectedGenders((prev) => {
+      const next = { ...prev, [mentorKey]: gender };
+      try {
+        window.localStorage.setItem("skillgraph_mentor_genders", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }
+
+  function updateLanguage(lang: string) {
+    setSelectedLanguage(lang);
+    try {
+      window.localStorage.setItem("skillgraph_mentor_language", lang);
+    } catch {
+      // ignore
+    }
+  }
   const [activeDayInfo, setActiveDayInfo] = useState<DayTopic | null>(null);
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
   const [activeStage, setActiveStage] = useState<string>("concept");
@@ -270,32 +402,28 @@ export default function AIMentorsPage() {
   }, []);
 
   const speakText = useCallback(
-    (text: string, mentor: MentorCardSpec, bcp47Lang = activeLangObj.bcp47) => {
+    (text: string, mentor: MentorCardSpec, bcp47Lang = activeLangObj.bcp47, genderOverride?: MentorGender) => {
       setLiveCaption(text);
       if (typeof window === "undefined" || !("speechSynthesis" in window) || isPausedRef.current) return;
       window.speechSynthesis.cancel();
+      const gender = genderOverride ?? selectedGenders[mentor.key] ?? "male";
+      const persona = mentor.personas[gender];
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = bcp47Lang;
-      utterance.pitch = mentor.voicePitch;
-      utterance.rate = mentor.voiceRate;
+      utterance.pitch = persona.voicePitch;
+      utterance.rate = persona.voiceRate;
       const voices = window.speechSynthesis.getVoices();
-      const langPrefix = bcp47Lang.split("-")[0].toLowerCase();
-      const preferred =
-        voices.find((v) => v.lang.toLowerCase() === bcp47Lang.toLowerCase()) ??
-        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ??
-        (langPrefix === "en"
-          ? voices.find((v) => v.lang.startsWith("en-IN")) ?? voices.find((v) => v.lang.startsWith("en"))
-          : undefined);
-      if (preferred) {
-        utterance.voice = preferred;
-        utterance.lang = preferred.lang;
+      const matchedVoice = selectGenderMatchedVoice(voices, bcp47Lang, gender);
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+        utterance.lang = matchedVoice.lang;
       }
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => setIsSpeaking(false);
       utterance.onerror = () => setIsSpeaking(false);
       window.speechSynthesis.speak(utterance);
     },
-    [activeLangObj.bcp47, voicesLoaded],
+    [activeLangObj.bcp47, selectedGenders, voicesLoaded],
   );
 
   const interruptMentorSpeech = useCallback(() => {
@@ -325,6 +453,7 @@ export default function AIMentorsPage() {
       setCallError(null);
 
       try {
+        const gender = selectedGenders[mentor.key] ?? "male";
         const res = await ecosystemService.mentorTurn(
           mentor.key,
           text,
@@ -333,6 +462,7 @@ export default function AIMentorsPage() {
           selectedLanguage,
           activeTopicId ?? undefined,
           activeStage,
+          gender,
         );
         const mentorTurn: TranscriptTurn = {
           speaker: "mentor",
@@ -347,7 +477,7 @@ export default function AIMentorsPage() {
         if (res.stage) {
           setActiveStage(res.stage);
         }
-        speakText(res.reply, mentor, activeLangObj.bcp47);
+        speakText(res.reply, mentor, activeLangObj.bcp47, gender);
       } catch (err) {
         setCallError(err instanceof Error ? err.message : "Mentor connection interrupted");
       } finally {
@@ -472,12 +602,14 @@ export default function AIMentorsPage() {
     setExpression("encouraging");
 
     try {
+      const gender = selectedGenders[mentor.key] ?? "male";
       const started = await ecosystemService.startMentorSession(
         mentor.key,
         1,
         selectedLanguage,
         topicId,
         stage,
+        gender,
       );
       setActiveMentor(mentor);
       setActiveDayInfo(started.day);
@@ -510,7 +642,7 @@ export default function AIMentorsPage() {
         timestamp: new Date().toISOString(),
       };
       setTranscript([firstTurn]);
-      speakText(started.greeting, mentor, activeLangObj.bcp47);
+      speakText(started.greeting, mentor, activeLangObj.bcp47, gender);
     } catch (err) {
       setCallError(err instanceof Error ? err.message : "Could not start video session");
     } finally {
@@ -572,6 +704,7 @@ export default function AIMentorsPage() {
     setActiveMentor(null);
 
     try {
+      const gender = selectedGenders[mentor.key] ?? "male";
       const summary = await ecosystemService.endMentorSession({
         mentor_key: mentor.key,
         duration_seconds: savedDuration,
@@ -579,6 +712,7 @@ export default function AIMentorsPage() {
         day: currentDay,
         language: selectedLanguage,
         topic_id: savedTopicId,
+        gender,
       });
       setJustEndedSummary({
         mentor_name: summary.mentor_name,
@@ -605,6 +739,8 @@ export default function AIMentorsPage() {
 
   // Active Video Class View (Video Avatar + Interactive Teaching Whiteboard + Transcript)
   if (activeMentor) {
+    const activeGender = selectedGenders[activeMentor.key] ?? "male";
+    const activePersona = activeMentor.personas[activeGender];
     return (
       <Protected>
         <div ref={callContainerRef} className="min-h-[calc(100vh-70px)] bg-slate-950 p-4 text-white sm:p-6">
@@ -620,11 +756,11 @@ export default function AIMentorsPage() {
                 />
                 <div>
                   <p className="text-sm font-semibold">
-                    {activeMentor.title} · {activeMentor.personName}
-                    {activeLesson?.topic_title ? ` · ${activeLesson.topic_title}` : ""}
+                    {activeMentor.title} Â· {activePersona.personName} ({activeGender === "male" ? "Male Voice" : "Female Voice"})
+                    {activeLesson?.topic_title ? ` Â· ${activeLesson.topic_title}` : ""}
                   </p>
                   <p className="text-xs text-slate-400">
-                    Roadmap: {sessionContext?.career_path} · {activeLesson?.level_label ?? "Structured Class"} · Language: {selectedLanguage}
+                    Roadmap: {sessionContext?.career_path} Â· {activeLesson?.level_label ?? "Structured Class"} Â· Language: {selectedLanguage}
                   </p>
                 </div>
               </div>
@@ -633,7 +769,7 @@ export default function AIMentorsPage() {
                   <span>Language:</span>
                   <select
                     value={selectedLanguage}
-                    onChange={(e) => setSelectedLanguage(e.target.value)}
+                    onChange={(e) => updateLanguage(e.target.value)}
                     className="rounded-lg border border-white/15 bg-slate-800 px-2.5 py-1 text-xs text-white focus:border-violet-400 focus:outline-none"
                   >
                     {languages.map((lang) => (
@@ -668,6 +804,7 @@ export default function AIMentorsPage() {
                 <div className="relative flex h-[280px] flex-col overflow-hidden rounded-2xl bg-slate-900 ring-1 ring-white/10">
                   <MentorAvatar
                     mentorKey={activeMentor.key}
+                    gender={activeGender}
                     speaking={isSpeaking && !isPaused}
                     listening={isListening && !isPaused}
                     expression={expression}
@@ -683,11 +820,11 @@ export default function AIMentorsPage() {
                     {isPaused
                       ? "Class Paused"
                       : isSpeaking
-                        ? "Teaching…"
+                        ? "Teachingâ€¦"
                         : isListening
-                          ? "Listening…"
+                          ? "Listeningâ€¦"
                           : isThinking
-                            ? "Thinking…"
+                            ? "Thinkingâ€¦"
                             : micMuted
                               ? "Mic Muted"
                               : "Ready"}
@@ -721,12 +858,12 @@ export default function AIMentorsPage() {
                         )}
                       >
                         <p className="mb-0.5 text-[10px] font-bold uppercase opacity-70">
-                          {t.speaker === "student" ? "You" : activeMentor.personName}
+                          {t.speaker === "student" ? "You" : activePersona.personName}
                         </p>
                         {t.text}
                       </div>
                     ))}
-                    {isThinking && <p className="text-xs text-slate-400">Mentor is preparing response…</p>}
+                    {isThinking && <p className="text-xs text-slate-400">Mentor is preparing responseâ€¦</p>}
                   </div>
 
                   <form
@@ -742,7 +879,7 @@ export default function AIMentorsPage() {
                     <input
                       value={typedInput}
                       onChange={(e) => setTypedInput(e.target.value)}
-                      placeholder={`Ask a doubt or answer in ${selectedLanguage}…`}
+                      placeholder={`Ask a doubt or answer in ${selectedLanguage}â€¦`}
                       className="flex-1 rounded-xl border border-white/15 bg-slate-800 px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-violet-400 focus:outline-none"
                     />
                     <Button type="submit" size="sm" variant="brand" disabled={isThinking || !typedInput.trim()}>
@@ -769,7 +906,7 @@ export default function AIMentorsPage() {
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center rounded-2xl bg-slate-900 text-sm text-slate-400 ring-1 ring-white/10">
-                    Loading interactive teaching board…
+                    Loading interactive teaching boardâ€¦
                   </div>
                 )}
               </div>
@@ -862,7 +999,7 @@ export default function AIMentorsPage() {
     <Protected>
       <div className="container-page py-8">
         <PageHeader
-          title="AI Video Mentors · Personalized Teaching Institute"
+          title="AI Video Mentors Â· Personalized Teaching Institute"
           description="Three specialized AI teachers synced directly to your My Path career roadmap with interactive whiteboard lessons, practice, and assessments."
         >
           <div className="flex flex-wrap items-center gap-3">
@@ -870,7 +1007,7 @@ export default function AIMentorsPage() {
               <span>Language:</span>
               <select
                 value={selectedLanguage}
-                onChange={(e) => setSelectedLanguage(e.target.value)}
+                onChange={(e) => updateLanguage(e.target.value)}
                 className="bg-transparent font-semibold text-violet-700 focus:outline-none"
               >
                 {languages.map((lang) => (
@@ -896,7 +1033,7 @@ export default function AIMentorsPage() {
                   Active Career Path: {primaryTechSyllabus.career_path}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-600">
-                  Current Level: <strong>{primaryTechSyllabus.current_level}</strong> ·{" "}
+                  Current Level: <strong>{primaryTechSyllabus.current_level}</strong> Â·{" "}
                   {primaryTechSyllabus.completed_topics}/{primaryTechSyllabus.total_topics} technical topics completed
                 </p>
               </div>
@@ -904,7 +1041,7 @@ export default function AIMentorsPage() {
                 href="/my-path"
                 className="rounded-xl border border-violet-200 bg-white px-3.5 py-2 text-xs font-semibold text-violet-700 shadow-sm hover:bg-violet-50"
               >
-                {primaryTechSyllabus.has_selected_path ? "Change Career Path →" : "Select Primary Path →"}
+                {primaryTechSyllabus.has_selected_path ? "Change Career Path â†’" : "Select Primary Path â†’"}
               </Link>
             </div>
           </Card>
@@ -916,7 +1053,7 @@ export default function AIMentorsPage() {
           <Card className="mb-6 border-emerald-200 bg-emerald-50/60">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-                Class Saved · {justEndedSummary.mentor_name} ({formatDuration(justEndedSummary.duration_seconds)})
+                Class Saved Â· {justEndedSummary.mentor_name} ({formatDuration(justEndedSummary.duration_seconds)})
               </p>
               <button
                 type="button"
@@ -935,7 +1072,7 @@ export default function AIMentorsPage() {
                   href={step.href}
                   className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200 hover:bg-violet-50"
                 >
-                  {step.label} →
+                  {step.label} â†’
                 </Link>
               ))}
             </div>
@@ -947,10 +1084,12 @@ export default function AIMentorsPage() {
           {MENTORS.map((m) => {
             const syl = syllabusMap[m.key];
             const nextTopic = syl?.current_topic;
+            const chosenGender = selectedGenders[m.key] ?? "male";
+            const persona = m.personas[chosenGender];
             return (
               <Card key={m.key} className="flex flex-col">
                 <div className="flex items-start gap-3.5">
-                  <MentorAvatar mentorKey={m.key} size="sm" expression="encouraging" />
+                  <MentorAvatar mentorKey={m.key} gender={chosenGender} size="sm" expression="encouraging" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="text-lg font-semibold text-slate-900">{m.title}</h2>
@@ -959,9 +1098,38 @@ export default function AIMentorsPage() {
                         Online
                       </span>
                     </div>
-                    <p className="text-xs font-medium text-violet-700">{m.personName}</p>
+                    <p className="text-xs font-medium text-violet-700">{persona.personName}</p>
+                    <p className="text-[11px] font-medium text-slate-500">{persona.voiceIdentity}</p>
                     <p className="text-xs text-slate-500">{m.specialization}</p>
                   </div>
+                </div>
+
+                {/* Male / Female Mentor & Voice Selector */}
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
+                  {(["male", "female"] as const).map((g) => {
+                    const p = m.personas[g];
+                    const active = chosenGender === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => updateMentorGender(m.key, g)}
+                        className={cn(
+                          "rounded-lg px-2.5 py-1.5 text-left transition",
+                          active
+                            ? "bg-violet-600 text-white shadow-sm"
+                            : "bg-white text-slate-700 hover:bg-slate-100",
+                        )}
+                      >
+                        <p className="text-[11px] font-bold">
+                          {g === "male" ? "Male Mentor" : "Female Mentor"}
+                        </p>
+                        <p className={cn("truncate text-[10px]", active ? "text-violet-100" : "text-slate-500")}>
+                          {p.personName}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <p className="mt-3 text-sm leading-6 text-slate-600">{m.description}</p>
@@ -971,7 +1139,7 @@ export default function AIMentorsPage() {
                   <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold uppercase tracking-wider text-violet-700">
-                        {syl.completed_topics}/{syl.total_topics} Topics · {syl.completion_pct}%
+                        {syl.completed_topics}/{syl.total_topics} Topics Â· {syl.completion_pct}%
                       </span>
                       <span className="text-slate-500">{syl.completed_modules}/{syl.total_modules} Modules</span>
                     </div>
@@ -1000,7 +1168,7 @@ export default function AIMentorsPage() {
                   <select
                     aria-label={`Select language for ${m.title}`}
                     value={selectedLanguage}
-                    onChange={(e) => setSelectedLanguage(e.target.value)}
+                    onChange={(e) => updateLanguage(e.target.value)}
                     className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-violet-700 focus:border-violet-400 focus:outline-none"
                   >
                     {languages.map((lang) => (
@@ -1021,7 +1189,7 @@ export default function AIMentorsPage() {
                     }
                   >
                     {connecting
-                      ? "Connecting Video…"
+                      ? "Connecting Videoâ€¦"
                       : nextTopic
                         ? `Start / Resume Video Class (${selectedLanguage})`
                         : `Start Video Class (${selectedLanguage})`}
@@ -1032,7 +1200,7 @@ export default function AIMentorsPage() {
                     className="w-full"
                     onClick={() => setDashboardMentorKey(m.key)}
                   >
-                    {dashboardMentorKey === m.key ? "Viewing Syllabus Below ↓" : "View Full Syllabus & Progress"}
+                    {dashboardMentorKey === m.key ? "Viewing Syllabus Below â†“" : "View Full Syllabus & Progress"}
                   </Button>
                 </div>
               </Card>
@@ -1077,7 +1245,7 @@ export default function AIMentorsPage() {
               onStartTopic={startTopicByKey}
             />
           ) : (
-            <Spinner label="Loading roadmap syllabus…" />
+            <Spinner label="Loading roadmap syllabusâ€¦" />
           )}
         </section>
 
@@ -1088,7 +1256,7 @@ export default function AIMentorsPage() {
             Revisit your previous video mentoring summaries, personalized feedback, and recommended next steps.
           </p>
 
-          {sessions.loading && <Spinner label="Loading session history…" />}
+          {sessions.loading && <Spinner label="Loading session historyâ€¦" />}
 
           <div className="mt-4 space-y-3">
             {(sessions.data ?? []).length ? (
@@ -1104,7 +1272,7 @@ export default function AIMentorsPage() {
                           <span className="text-xs text-slate-500">{formatDate(s.created_at)}</span>
                         </div>
                         <p className="mt-1 text-xs text-slate-600">
-                          Topics: {s.topics.join(" · ")}
+                          Topics: {s.topics.join(" Â· ")}
                         </p>
                       </div>
                       <Button
@@ -1131,7 +1299,7 @@ export default function AIMentorsPage() {
                               href={step.href}
                               className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100"
                             >
-                              {step.label} →
+                              {step.label} â†’
                             </Link>
                           ))}
                         </div>
@@ -1151,3 +1319,4 @@ export default function AIMentorsPage() {
     </Protected>
   );
 }
+

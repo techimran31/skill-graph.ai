@@ -841,6 +841,54 @@ SUPPORTED_MENTOR_LANGUAGES: list[dict[str, str]] = [
     {"code": "French", "label": "Français (French)", "bcp47": "fr-FR"},
 ]
 
+MENTOR_GENDER_PERSONAS: dict[str, dict[str, dict[str, str]]] = {
+    "technical-mentor": {
+        "male": {
+            "person_name": "Dr. Vikram Rao",
+            "voice_identity": "Natural Male Voice · Clear & Analytical",
+            "gender": "male",
+        },
+        "female": {
+            "person_name": "Dr. Kavya Nair",
+            "voice_identity": "Natural Female Voice · Warm & Structured",
+            "gender": "female",
+        },
+    },
+    "aptitude-mentor": {
+        "male": {
+            "person_name": "Rohan Deshmukh",
+            "voice_identity": "Natural Male Voice · Crisp & Energetic",
+            "gender": "male",
+        },
+        "female": {
+            "person_name": "Ananya Iyer",
+            "voice_identity": "Natural Female Voice · Encouraging & Precise",
+            "gender": "female",
+        },
+    },
+    "softskills-mentor": {
+        "male": {
+            "person_name": "Arjun Malhotra",
+            "voice_identity": "Natural Male Voice · Executive & Expressive",
+            "gender": "male",
+        },
+        "female": {
+            "person_name": "Meera Kapoor",
+            "voice_identity": "Natural Female Voice · Articulate & Empathetic",
+            "gender": "female",
+        },
+    },
+}
+
+
+def _resolve_mentor_persona(mentor_key: str, gender: str | None) -> dict[str, str]:
+    personas = MENTOR_GENDER_PERSONAS.get(mentor_key, {})
+    g = (gender or "").strip().lower()
+    if g in personas:
+        return personas[g]
+    default_g = "male" if mentor_key == "technical-mentor" else "female"
+    return personas.get(default_g, {"person_name": "AI Mentor", "voice_identity": "Natural Voice", "gender": default_g})
+
 
 VIDEO_MENTORS: dict[str, dict] = {
     "technical-mentor": {
@@ -1251,6 +1299,7 @@ class MentorStartIn(BaseModel):
     language: str = "English"
     topic_id: str | None = None
     stage: str = "concept"
+    gender: str | None = None
 
 
 class MentorTurnIn(BaseModel):
@@ -1260,6 +1309,7 @@ class MentorTurnIn(BaseModel):
     language: str = "English"
     topic_id: str | None = None
     stage: str = "concept"
+    gender: str | None = None
 
 
 class MentorEndIn(BaseModel):
@@ -1269,6 +1319,7 @@ class MentorEndIn(BaseModel):
     day: int = 1
     language: str = "English"
     topic_id: str | None = None
+    gender: str | None = None
 
 
 class TopicStageIn(BaseModel):
@@ -1545,24 +1596,26 @@ async def start_mentor_session(
     lesson = build_topic_lesson(payload.mentor_key, ctx["career_slug"], resolved_topic_id)
     whiteboard = build_whiteboard_for_stage(lesson, payload.stage or "concept")
     subtopics_str = ", ".join(lesson["subtopics"][:3])
+    persona = _resolve_mentor_persona(payload.mentor_key, payload.gender)
+    person_name = persona["person_name"]
 
     if mentor["key"] == "technical-mentor":
         english_greeting = (
-            f"Hi {ctx['name']}! I'm {mentor['person_name']}, your Technical Mentor. "
+            f"Hi {ctx['name']}! I'm {person_name}, your Technical Mentor. "
             f"I've loaded your {ctx['career_path']} roadmap—today we're learning '{lesson['topic_title']}' ({lesson['level_label']}). "
             f"We'll cover {subtopics_str} through Concept, Syntax, Programs, Workflows, and Interview Questions. "
             f"Look at the teaching board on your screen—shall we walk through the core definition first?"
         )
     elif mentor["key"] == "aptitude-mentor":
         english_greeting = (
-            f"Hello {ctx['name']}! I'm {mentor['person_name']}, your Aptitude Mentor. "
+            f"Hello {ctx['name']}! I'm {person_name}, your Aptitude Mentor. "
             f"For your {ctx['career_path']} placement prep, today's topic is '{lesson['topic_title']}'. "
             f"We'll master the Concept, Key Formulas, Easy Shortcuts, and Level 1 to Level 5 placement problems on the board. "
             f"Ready to start with the core concept of {lesson['subtopics'][0]}?"
         )
     else:
         english_greeting = (
-            f"Welcome {ctx['name']}! I'm {mentor['person_name']}, your Soft Skills Mentor. "
+            f"Welcome {ctx['name']}! I'm {person_name}, your Soft Skills Mentor. "
             f"Today's lesson is '{lesson['topic_title']}' tailored for your {ctx['career_path']} interviews. "
             f"We'll cover {subtopics_str}, check correct vs incorrect usage on the board, and practice aloud. "
             f"Let's begin—tell me in one or two sentences how comfortable you feel with {lesson['topic_title']} right now."
@@ -1575,6 +1628,7 @@ async def start_mentor_session(
             translated = await llm_service.chat(
                 system=(
                     f"{mentor['system']}\n"
+                    f"IDENTITY: Your name is {person_name} ({persona['gender']} teacher).\n"
                     f"CRITICAL LANGUAGE RULE: Respond ONLY in {language}. "
                     f"Every single word must be in {language} only—do NOT use English except for unavoidable code keywords."
                 ),
@@ -1590,7 +1644,7 @@ async def start_mentor_session(
                 localized_greeting(
                     language,
                     ctx["name"],
-                    mentor["person_name"],
+                    person_name,
                     ctx["career_path"],
                     lesson["topic_title"],
                 )
@@ -1601,7 +1655,9 @@ async def start_mentor_session(
         "mentor": {
             "key": mentor["key"],
             "name": mentor["name"],
-            "person_name": mentor["person_name"],
+            "person_name": person_name,
+            "gender": persona["gender"],
+            "voice_identity": persona["voice_identity"],
             "specialization": mentor["specialization"],
             "day_plan": mentor["day_plan"],
         },
@@ -1736,6 +1792,8 @@ async def mentor_session_turn(
     ctx = _mentor_profile_context(db, user)
     day_info = _get_day_info(mentor, payload.day)
     language = _normalize_language(payload.language)
+    persona = _resolve_mentor_persona(mentor_key, payload.gender)
+    person_name = persona["person_name"]
     lesson = build_topic_lesson(mentor_key, ctx["career_slug"], payload.topic_id)
     next_stage = _infer_stage_from_message(mentor_key, payload.message, payload.stage)
     whiteboard = build_whiteboard_for_stage(lesson, next_stage)
@@ -1746,6 +1804,7 @@ async def mentor_session_turn(
     )
     system = (
         f"{mentor['system']}\n"
+        f"IDENTITY: Your name is {person_name} ({persona['gender']} teacher).\n"
         f"ROADMAP TOPIC -> {lesson['topic_title']} ({lesson['level_label']}) | "
         f"Subtopics: {', '.join(lesson['subtopics'])} | Active Board Stage: {next_stage}.\n"
         f"CRITICAL LANGUAGE RULE: You MUST teach and respond ONLY in {language}. "
@@ -1759,7 +1818,7 @@ async def mentor_session_turn(
     prompt = (
         f"Recent conversation:\n{recent_history}\n\n"
         f"Student just said: {payload.message}\n\n"
-        f"Respond naturally as {mentor['person_name']} in 2-4 spoken sentences, teaching '{lesson['topic_title']}' "
+        f"Respond naturally as {person_name} in 2-4 spoken sentences, teaching '{lesson['topic_title']}' "
         f"(stage: {next_stage}) strictly in {language}, referencing the teaching board and ending with a quick check-for-understanding question."
     )
     fallback_text, expression = _mentor_fallback_reply(mentor, ctx, payload.message, day_info, language)
@@ -1772,7 +1831,8 @@ async def mentor_session_turn(
     return {
         "reply": reply,
         "expression": expression,
-        "mentor_name": mentor["person_name"],
+        "mentor_name": person_name,
+        "gender": persona["gender"],
         "day": day_info["day"],
         "language": language,
         "stage": next_stage,
@@ -1812,9 +1872,10 @@ def end_mentor_session(
         if snippet:
             topics.append(snippet[:55] + ("…" if len(snippet) > 55 else ""))
 
+    persona = _resolve_mentor_persona(payload.mentor_key, payload.gender)
     summary = (
-        f"Completed a {max(1, payload.duration_seconds // 60)}m live video mentoring session with {mentor['person_name']} "
-        f"({mentor['name']}) on Day {day_info['day']}: {day_info['title']} in {language} for your {ctx['career_path']} roadmap."
+        f"Completed a {max(1, payload.duration_seconds // 60)}m live video mentoring session with {persona['person_name']} "
+        f"({mentor['name']}, {persona['gender'].title()} Voice) on Day {day_info['day']}: {day_info['title']} in {language} for your {ctx['career_path']} roadmap."
     )
     feedback = (
         f"Good engagement across {len(user_turns)} spoken/interactive turns. "
