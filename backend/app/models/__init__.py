@@ -5,6 +5,7 @@ from app.models.career import CareerRole
 from app.models.ecosystem import (
     CustomAgent,
     LinkedInAnalysis,
+    MentorTopicProgress,
     MentorVideoSession,
     PathModuleProgress,
     Referral,
@@ -30,6 +31,7 @@ __all__ = [
     "Job",
     "LinkedInAnalysis",
     "MentorSession",
+    "MentorTopicProgress",
     "MentorVideoSession",
     "Notification",
     "PathModuleProgress",

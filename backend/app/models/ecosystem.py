@@ -98,3 +98,35 @@ class MentorVideoSession(Base):
     next_steps: Mapped[list] = mapped_column(JSON, default=list)
     transcript: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MentorTopicProgress(Base):
+    """Per-user, per-mentor, per-topic learning & assessment progress.
+
+    A topic is marked ``completed=True`` only after:
+    1. ``teaching_completed`` is True,
+    2. ``exercises_completed`` is True, and
+    3. ``assessment_passed`` is True.
+    """
+
+    __tablename__ = "mentor_topic_progress"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    mentor_key: Mapped[str] = mapped_column(String(60), index=True)
+    path_slug: Mapped[str] = mapped_column(String(100), index=True, default="general")
+    module_key: Mapped[str] = mapped_column(String(120), index=True)
+    topic_id: Mapped[str] = mapped_column(String(160), index=True)
+    teaching_completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    exercises_attempted: Mapped[int] = mapped_column(Integer, default=0)
+    exercises_completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    assessment_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    assessment_passed: Mapped[bool] = mapped_column(Boolean, default=False)
+    completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    learning_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    accuracy_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    avg_solve_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    weak_areas: Mapped[list] = mapped_column(JSON, default=list)
+    last_stage: Mapped[str] = mapped_column(String(60), default="concept")
+    notes: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

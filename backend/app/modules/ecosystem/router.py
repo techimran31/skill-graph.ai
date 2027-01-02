@@ -15,6 +15,7 @@ from app.models.career import CareerRole
 from app.models.ecosystem import (
     CustomAgent,
     LinkedInAnalysis,
+    MentorTopicProgress,
     MentorVideoSession,
     PathModuleProgress,
     Referral,
@@ -23,6 +24,13 @@ from app.models.ecosystem import (
 from app.models.learning import Enrollment
 from app.models.skill import SkillScore
 from app.models.user import User
+from app.modules.mentors.syllabus import find_topic, first_topic, get_syllabus_for_mentor
+from app.modules.mentors.teaching_engine import (
+    build_topic_lesson,
+    build_whiteboard_for_stage,
+    evaluate_assessment,
+    evaluate_exercise,
+)
 from app.services.gamification_service import points_summary
 from app.services.skill_service import user_scores
 
@@ -1090,7 +1098,9 @@ def _mentor_profile_context(db: Session, user: User) -> dict:
     )
     return {
         "name": user.full_name.split()[0],
-        "career_path": role.title if role else "General Tech & Placement",
+        "career_path": role.title if role else "AI Developer (Default Roadmap)",
+        "career_slug": role.slug if role else "ai-developer",
+        "has_selected_path": role is not None,
         "readiness": round(fit["fit_score"]) if fit else 0,
         "gaps": gaps,
         "skills_summary": ", ".join(f"{k.replace('_', ' ')} ({v:.0f}%)" for k, v in list(scores.items())[:5]) or "baseline not assessed yet",
@@ -1100,10 +1110,145 @@ def _mentor_profile_context(db: Session, user: User) -> dict:
     }
 
 
+def _get_or_create_topic_progress(
+    db: Session,
+    user: User,
+    mentor_key: str,
+    path_slug: str,
+    module_key: str,
+    topic_id: str,
+) -> MentorTopicProgress:
+    row = db.scalar(
+        select(MentorTopicProgress).where(
+            MentorTopicProgress.user_id == user.id,
+            MentorTopicProgress.mentor_key == mentor_key,
+            MentorTopicProgress.path_slug == path_slug,
+            MentorTopicProgress.topic_id == topic_id,
+        )
+    )
+    if not row:
+        row = MentorTopicProgress(
+            user_id=user.id,
+            mentor_key=mentor_key,
+            path_slug=path_slug,
+            module_key=module_key,
+            topic_id=topic_id,
+        )
+        db.add(row)
+        db.flush()
+    return row
+
+
+def _build_mentor_syllabus_payload(db: Session, user: User, mentor_key: str) -> dict:
+    ctx = _mentor_profile_context(db, user)
+    resolved_slug, raw_modules = get_syllabus_for_mentor(mentor_key, ctx["career_slug"])
+    rows = db.scalars(
+        select(MentorTopicProgress).where(
+            MentorTopicProgress.user_id == user.id,
+            MentorTopicProgress.mentor_key == mentor_key,
+            MentorTopicProgress.path_slug == resolved_slug,
+        )
+    ).all()
+    progress_map = {r.topic_id: r for r in rows}
+
+    modules_out = []
+    all_topics = []
+    completed_modules = 0
+    total_learning_seconds = 0
+    accuracies = []
+    solve_times = []
+    assessment_scores = []
+    weak_topics = []
+
+    for mod in raw_modules:
+        topics_out = []
+        mod_done = 0
+        for topic in mod["topics"]:
+            p = progress_map.get(topic["topic_id"])
+            completed = bool(p and p.completed)
+            if completed:
+                mod_done += 1
+            if p:
+                total_learning_seconds += p.learning_seconds or 0
+                if p.accuracy_pct is not None:
+                    accuracies.append(p.accuracy_pct)
+                    if p.accuracy_pct < 70:
+                        weak_topics.append({"topic_id": topic["topic_id"], "title": topic["title"], "score": p.accuracy_pct})
+                if p.avg_solve_seconds is not None:
+                    solve_times.append(p.avg_solve_seconds)
+                if p.assessment_score is not None:
+                    assessment_scores.append(p.assessment_score)
+                    if not p.assessment_passed and not any(w["topic_id"] == topic["topic_id"] for w in weak_topics):
+                        weak_topics.append({"topic_id": topic["topic_id"], "title": topic["title"], "score": p.assessment_score})
+
+            t_obj = {
+                **topic,
+                "module_key": mod["module_key"],
+                "module_title": mod["title"],
+                "teaching_completed": bool(p and p.teaching_completed),
+                "exercises_attempted": p.exercises_attempted if p else 0,
+                "exercises_completed": bool(p and p.exercises_completed),
+                "assessment_score": p.assessment_score if p else None,
+                "assessment_passed": bool(p and p.assessment_passed),
+                "completed": completed,
+                "last_stage": p.last_stage if p else "concept",
+                "learning_seconds": p.learning_seconds if p else 0,
+            }
+            topics_out.append(t_obj)
+            all_topics.append(t_obj)
+
+        mod_completed = mod_done == len(topics_out) and len(topics_out) > 0
+        if mod_completed:
+            completed_modules += 1
+        modules_out.append(
+            {
+                "module_key": mod["module_key"],
+                "title": mod["title"],
+                "level": mod["level"],
+                "completed": mod_completed,
+                "completed_topics": mod_done,
+                "total_topics": len(topics_out),
+                "progress_pct": round(mod_done / len(topics_out) * 100) if topics_out else 0,
+                "topics": topics_out,
+            }
+        )
+
+    completed_topics = [t for t in all_topics if t["completed"]]
+    pending_topics = [t for t in all_topics if not t["completed"]]
+    current_topic = pending_topics[0] if pending_topics else (all_topics[-1] if all_topics else None)
+    current_level = current_topic["level_label"] if current_topic else "Level 1: Fundamentals & Basics"
+    recommended_next = pending_topics[:3]
+
+    return {
+        "mentor_key": mentor_key,
+        "career_path": ctx["career_path"],
+        "career_slug": resolved_slug,
+        "has_selected_path": ctx["has_selected_path"],
+        "current_level": current_level,
+        "current_topic": current_topic,
+        "total_modules": len(modules_out),
+        "completed_modules": completed_modules,
+        "total_topics": len(all_topics),
+        "completed_topics": len(completed_topics),
+        "pending_topics_count": len(pending_topics),
+        "completion_pct": round(len(completed_topics) / len(all_topics) * 100) if all_topics else 0,
+        "learning_hours": round(total_learning_seconds / 3600, 2),
+        "learning_minutes": round(total_learning_seconds / 60),
+        "avg_accuracy_pct": round(sum(accuracies) / len(accuracies)) if accuracies else None,
+        "avg_solve_seconds": round(sum(solve_times) / len(solve_times)) if solve_times else None,
+        "avg_assessment_score": round(sum(assessment_scores) / len(assessment_scores)) if assessment_scores else None,
+        "weak_topics": weak_topics[:5],
+        "recommended_next": recommended_next,
+        "modules": modules_out,
+    }
+
+
 class MentorStartIn(BaseModel):
     mentor_key: str
     day: int = 1
     language: str = "English"
+    topic_id: str | None = None
+    stage: str = "concept"
 
 
 class MentorTurnIn(BaseModel):
@@ -1111,6 +1256,8 @@ class MentorTurnIn(BaseModel):
     history: list[dict] = []
     day: int = 1
     language: str = "English"
+    topic_id: str | None = None
+    stage: str = "concept"
 
 
 class MentorEndIn(BaseModel):
@@ -1119,6 +1266,219 @@ class MentorEndIn(BaseModel):
     transcript: list[dict] = []
     day: int = 1
     language: str = "English"
+    topic_id: str | None = None
+
+
+class TopicStageIn(BaseModel):
+    stage: str = "concept"
+    teaching_completed: bool = False
+    learning_seconds: int = 0
+
+
+class TopicExerciseIn(BaseModel):
+    submission: str = ""
+    selected_option: int | None = None
+    problem_index: int = 0
+    solve_seconds: int = 0
+
+
+class TopicAssessmentIn(BaseModel):
+    answers: list[int] = Field(default_factory=list)
+
+
+@router.get("/mentor-syllabus/{mentor_key}", response_model=dict)
+def get_mentor_syllabus(
+    mentor_key: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if mentor_key not in VIDEO_MENTORS:
+        raise HTTPException(status_code=404, detail="Unknown mentor")
+    return _build_mentor_syllabus_payload(db, user, mentor_key)
+
+
+@router.get("/mentor-topics/{mentor_key}/{topic_id}/lesson", response_model=dict)
+def get_mentor_topic_lesson(
+    mentor_key: str,
+    topic_id: str,
+    stage: str = "concept",
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if mentor_key not in VIDEO_MENTORS:
+        raise HTTPException(status_code=404, detail="Unknown mentor")
+    ctx = _mentor_profile_context(db, user)
+    resolved_slug, _ = get_syllabus_for_mentor(mentor_key, ctx["career_slug"])
+    mod, topic = find_topic(mentor_key, resolved_slug, topic_id)
+    if not mod or not topic:
+        raise HTTPException(status_code=404, detail="Topic not found in selected roadmap")
+    lesson = build_topic_lesson(mentor_key, resolved_slug, topic_id)
+    progress = db.scalar(
+        select(MentorTopicProgress).where(
+            MentorTopicProgress.user_id == user.id,
+            MentorTopicProgress.mentor_key == mentor_key,
+            MentorTopicProgress.path_slug == resolved_slug,
+            MentorTopicProgress.topic_id == topic_id,
+        )
+    )
+    active_stage = stage or (progress.last_stage if progress else "concept")
+    return {
+        "lesson": lesson,
+        "whiteboard": build_whiteboard_for_stage(lesson, active_stage),
+        "progress": {
+            "teaching_completed": bool(progress and progress.teaching_completed),
+            "exercises_attempted": progress.exercises_attempted if progress else 0,
+            "exercises_completed": bool(progress and progress.exercises_completed),
+            "assessment_score": progress.assessment_score if progress else None,
+            "assessment_passed": bool(progress and progress.assessment_passed),
+            "completed": bool(progress and progress.completed),
+            "last_stage": progress.last_stage if progress else "concept",
+            "learning_seconds": progress.learning_seconds if progress else 0,
+        },
+    }
+
+
+@router.post("/mentor-topics/{mentor_key}/{topic_id}/stage", response_model=dict)
+def update_mentor_topic_stage(
+    mentor_key: str,
+    topic_id: str,
+    payload: TopicStageIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if mentor_key not in VIDEO_MENTORS:
+        raise HTTPException(status_code=404, detail="Unknown mentor")
+    ctx = _mentor_profile_context(db, user)
+    resolved_slug, _ = get_syllabus_for_mentor(mentor_key, ctx["career_slug"])
+    mod, topic = find_topic(mentor_key, resolved_slug, topic_id)
+    if not mod or not topic:
+        raise HTTPException(status_code=404, detail="Topic not found")
+
+    row = _get_or_create_topic_progress(db, user, mentor_key, resolved_slug, mod["module_key"], topic_id)
+    row.last_stage = payload.stage
+    if payload.teaching_completed:
+        row.teaching_completed = True
+    if payload.learning_seconds > 0:
+        row.learning_seconds += payload.learning_seconds
+    row.completed = bool(row.teaching_completed and row.exercises_completed and row.assessment_passed)
+    db.commit()
+    return {
+        "topic_id": topic_id,
+        "last_stage": row.last_stage,
+        "teaching_completed": row.teaching_completed,
+        "exercises_completed": row.exercises_completed,
+        "assessment_passed": row.assessment_passed,
+        "completed": row.completed,
+    }
+
+
+@router.post("/mentor-topics/{mentor_key}/{topic_id}/exercise", response_model=dict)
+def submit_mentor_topic_exercise(
+    mentor_key: str,
+    topic_id: str,
+    payload: TopicExerciseIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if mentor_key not in VIDEO_MENTORS:
+        raise HTTPException(status_code=404, detail="Unknown mentor")
+    ctx = _mentor_profile_context(db, user)
+    resolved_slug, _ = get_syllabus_for_mentor(mentor_key, ctx["career_slug"])
+    mod, topic = find_topic(mentor_key, resolved_slug, topic_id)
+    if not mod or not topic:
+        raise HTTPException(status_code=404, detail="Topic not found")
+
+    lesson = build_topic_lesson(mentor_key, resolved_slug, topic_id)
+    eval_res = evaluate_exercise(
+        mentor_key,
+        lesson,
+        payload.submission,
+        selected_option=payload.selected_option,
+        problem_index=payload.problem_index,
+        solve_seconds=payload.solve_seconds,
+    )
+    row = _get_or_create_topic_progress(db, user, mentor_key, resolved_slug, mod["module_key"], topic_id)
+    row.exercises_attempted += 1
+    if eval_res["passed"]:
+        row.exercises_completed = True
+    row.accuracy_pct = eval_res["accuracy_pct"]
+    if payload.solve_seconds > 0:
+        row.avg_solve_seconds = payload.solve_seconds
+    row.completed = bool(row.teaching_completed and row.exercises_completed and row.assessment_passed)
+    db.commit()
+    return {
+        **eval_res,
+        "exercises_attempted": row.exercises_attempted,
+        "exercises_completed": row.exercises_completed,
+        "topic_completed": row.completed,
+    }
+
+
+@router.post("/mentor-topics/{mentor_key}/{topic_id}/assess", response_model=dict)
+def assess_mentor_topic(
+    mentor_key: str,
+    topic_id: str,
+    payload: TopicAssessmentIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if mentor_key not in VIDEO_MENTORS:
+        raise HTTPException(status_code=404, detail="Unknown mentor")
+    ctx = _mentor_profile_context(db, user)
+    resolved_slug, modules = get_syllabus_for_mentor(mentor_key, ctx["career_slug"])
+    mod, topic = find_topic(mentor_key, resolved_slug, topic_id)
+    if not mod or not topic:
+        raise HTTPException(status_code=404, detail="Topic not found")
+
+    lesson = build_topic_lesson(mentor_key, resolved_slug, topic_id)
+    result = evaluate_assessment(lesson, payload.answers)
+    row = _get_or_create_topic_progress(db, user, mentor_key, resolved_slug, mod["module_key"], topic_id)
+    row.assessment_score = result["score"]
+    if result["passed"]:
+        row.assessment_passed = True
+    row.completed = bool(row.teaching_completed and row.exercises_completed and row.assessment_passed)
+    db.flush()
+
+    # Sync My Path module completion if all topics in this module are completed
+    if mentor_key == "technical-mentor" and row.completed:
+        mod_topic_ids = {t["topic_id"] for t in mod["topics"]}
+        done_rows = db.scalars(
+            select(MentorTopicProgress).where(
+                MentorTopicProgress.user_id == user.id,
+                MentorTopicProgress.mentor_key == mentor_key,
+                MentorTopicProgress.path_slug == resolved_slug,
+                MentorTopicProgress.module_key == mod["module_key"],
+                MentorTopicProgress.completed == True,  # noqa: E712
+            )
+        ).all()
+        if len({r.topic_id for r in done_rows}) >= len(mod_topic_ids):
+            existing_mod = db.scalar(
+                select(PathModuleProgress).where(
+                    PathModuleProgress.user_id == user.id,
+                    PathModuleProgress.path_slug == resolved_slug,
+                    PathModuleProgress.module_key == mod["module_key"],
+                )
+            )
+            if existing_mod:
+                existing_mod.completed = True
+            else:
+                db.add(
+                    PathModuleProgress(
+                        user_id=user.id,
+                        path_slug=resolved_slug,
+                        module_key=mod["module_key"],
+                        completed=True,
+                    )
+                )
+
+    db.commit()
+    return {
+        **result,
+        "teaching_completed": row.teaching_completed,
+        "exercises_completed": row.exercises_completed,
+        "assessment_passed": row.assessment_passed,
+        "topic_completed": row.completed,
+    }
 
 
 @router.get("/mentor-curriculum", response_model=dict)
@@ -1174,28 +1534,36 @@ async def start_mentor_session(
     ctx = _mentor_profile_context(db, user)
     day_info = _get_day_info(mentor, payload.day)
     language = _normalize_language(payload.language)
-    topics_str = ", ".join(day_info["topics"])
+
+    # Resolve roadmap-linked topic (explicit topic_id or auto-resume next pending topic)
+    syllabus_summary = _build_mentor_syllabus_payload(db, user, payload.mentor_key)
+    resolved_topic_id = payload.topic_id or (
+        syllabus_summary["current_topic"]["topic_id"] if syllabus_summary["current_topic"] else None
+    )
+    lesson = build_topic_lesson(payload.mentor_key, ctx["career_slug"], resolved_topic_id)
+    whiteboard = build_whiteboard_for_stage(lesson, payload.stage or "concept")
+    subtopics_str = ", ".join(lesson["subtopics"][:3])
 
     if mentor["key"] == "technical-mentor":
         english_greeting = (
             f"Hi {ctx['name']}! I'm {mentor['person_name']}, your Technical Mentor. "
-            f"Welcome to Day {day_info['day']}: {day_info['title']}. "
-            f"Today we'll cover {topics_str} so you can {day_info['objective'].lower()} "
-            f"Let's start with {day_info['topics'][0]}—ready to walk through the first concept together?"
+            f"I've loaded your {ctx['career_path']} roadmap—today we're learning '{lesson['topic_title']}' ({lesson['level_label']}). "
+            f"We'll cover {subtopics_str} through Concept, Syntax, Programs, Workflows, and Interview Questions. "
+            f"Look at the teaching board on your screen—shall we walk through the core definition first?"
         )
     elif mentor["key"] == "aptitude-mentor":
         english_greeting = (
             f"Hello {ctx['name']}! I'm {mentor['person_name']}, your Aptitude Mentor. "
-            f"Welcome to Day {day_info['day']}: {day_info['title']}. "
-            f"Today's focus is {topics_str}—our goal is to {day_info['objective'].lower()} "
-            f"Shall we begin with a quick shortcut on {day_info['topics'][0]}?"
+            f"For your {ctx['career_path']} placement prep, today's topic is '{lesson['topic_title']}'. "
+            f"We'll master the Concept, Key Formulas, Easy Shortcuts, and Level 1 to Level 5 placement problems on the board. "
+            f"Ready to start with the core concept of {lesson['subtopics'][0]}?"
         )
     else:
         english_greeting = (
             f"Welcome {ctx['name']}! I'm {mentor['person_name']}, your Soft Skills Mentor. "
-            f"Today is Day {day_info['day']}: {day_info['title']}, covering {topics_str}. "
-            f"Our goal today is to {day_info['objective'].lower()} "
-            f"Let's jump right into {day_info['topics'][0]}—tell me in one or two sentences how confident you feel about this right now."
+            f"Today's lesson is '{lesson['topic_title']}' tailored for your {ctx['career_path']} interviews. "
+            f"We'll cover {subtopics_str}, check correct vs incorrect usage on the board, and practice aloud. "
+            f"Let's begin—tell me in one or two sentences how comfortable you feel with {lesson['topic_title']} right now."
         )
 
     greeting = english_greeting
@@ -1207,7 +1575,7 @@ async def start_mentor_session(
                 f"Every single word must be in {language} only—do NOT use English except for unavoidable code keywords."
             ),
             user=(
-                f"Deliver this Day {day_info['day']} ({day_info['title']}) opening greeting naturally in {language} only:\n"
+                f"Deliver this opening greeting for topic '{lesson['topic_title']}' naturally in {language} only:\n"
                 f"{english_greeting}"
             ),
         )
@@ -1226,6 +1594,8 @@ async def start_mentor_session(
         "language": language,
         "context": ctx,
         "greeting": greeting,
+        "lesson": lesson,
+        "whiteboard": whiteboard,
     }
 
 
@@ -1305,6 +1675,38 @@ def _mentor_fallback_reply(mentor: dict, ctx: dict, message: str, day_info: dict
     )
 
 
+def _infer_stage_from_message(mentor_key: str, message: str, current_stage: str) -> str:
+    lower = message.lower()
+    if mentor_key == "technical-mentor":
+        if any(k in lower for k in ("syntax", "keyword", "format")):
+            return "syntax"
+        if any(k in lower for k in ("program", "code", "example", "exercise", "write")):
+            return "programs"
+        if any(k in lower for k in ("workflow", "internal", "architecture", "step")):
+            return "workflows"
+        if any(k in lower for k in ("interview", "question", "qa", "q&a")):
+            return "interview_questions"
+        if any(k in lower for k in ("concept", "definition", "what is")):
+            return "concept"
+    elif mentor_key == "aptitude-mentor":
+        if any(k in lower for k in ("formula", "equation")):
+            return "formulas"
+        if any(k in lower for k in ("trick", "shortcut", "fast", "mental")):
+            return "tricks"
+        if any(k in lower for k in ("problem", "question", "practice", "solve", "quiz")):
+            return "problems"
+        if any(k in lower for k in ("concept", "meaning")):
+            return "concept"
+    else:
+        if any(k in lower for k in ("example", "correct", "incorrect", "compare")):
+            return "examples"
+        if any(k in lower for k in ("practice", "speak", "activity", "exercise", "evaluate")):
+            return "activity"
+        if any(k in lower for k in ("rule", "concept", "grammar")):
+            return "concept"
+    return current_stage
+
+
 @router.post("/mentor-sessions/{mentor_key}/turn", response_model=dict)
 async def mentor_session_turn(
     mentor_key: str,
@@ -1319,14 +1721,18 @@ async def mentor_session_turn(
     ctx = _mentor_profile_context(db, user)
     day_info = _get_day_info(mentor, payload.day)
     language = _normalize_language(payload.language)
+    lesson = build_topic_lesson(mentor_key, ctx["career_slug"], payload.topic_id)
+    next_stage = _infer_stage_from_message(mentor_key, payload.message, payload.stage)
+    whiteboard = build_whiteboard_for_stage(lesson, next_stage)
+
     recent_history = "\n".join(
         f"{item.get('speaker', 'user')}: {item.get('text', '')}"
         for item in payload.history[-6:]
     )
     system = (
         f"{mentor['system']}\n"
-        f"CURRENT LESSON -> Day {day_info['day']}: {day_info['title']} | "
-        f"Topics: {', '.join(day_info['topics'])} | Objective: {day_info['objective']}.\n"
+        f"ROADMAP TOPIC -> {lesson['topic_title']} ({lesson['level_label']}) | "
+        f"Subtopics: {', '.join(lesson['subtopics'])} | Active Board Stage: {next_stage}.\n"
         f"CRITICAL LANGUAGE RULE: You MUST teach and respond ONLY in {language}. "
         f"Every single word, explanation, example, and question MUST be in {language} only. "
         f"Do NOT switch to English or any other language (unless {language} is English).\n"
@@ -1338,7 +1744,8 @@ async def mentor_session_turn(
     prompt = (
         f"Recent conversation:\n{recent_history}\n\n"
         f"Student just said: {payload.message}\n\n"
-        f"Respond naturally as {mentor['person_name']} in 2-4 spoken sentences, teaching Day {day_info['day']} ({day_info['title']}) strictly in {language}."
+        f"Respond naturally as {mentor['person_name']} in 2-4 spoken sentences, teaching '{lesson['topic_title']}' "
+        f"(stage: {next_stage}) strictly in {language}, referencing the teaching board and ending with a quick check-for-understanding question."
     )
     fallback_text, expression = _mentor_fallback_reply(mentor, ctx, payload.message, day_info, language)
     reply = (await llm_service.chat(system, prompt)) or fallback_text
@@ -1349,6 +1756,8 @@ async def mentor_session_turn(
         "mentor_name": mentor["person_name"],
         "day": day_info["day"],
         "language": language,
+        "stage": next_stage,
+        "whiteboard": whiteboard,
     }
 
 
@@ -1367,6 +1776,18 @@ def end_mentor_session(
     language = _normalize_language(payload.language)
     user_turns = [t.get("text", "") for t in payload.transcript if t.get("speaker") == "student"]
     topics = [f"Day {day_info['day']}: {day_info['title']} ({language})"]
+    if payload.topic_id:
+        mod, topic = find_topic(payload.mentor_key, ctx["career_slug"], payload.topic_id)
+        if mod and topic:
+            topics = [f"{topic['title']} ({language})"]
+            row = _get_or_create_topic_progress(
+                db, user, payload.mentor_key, ctx["career_slug"], mod["module_key"], payload.topic_id
+            )
+            row.learning_seconds += max(payload.duration_seconds, 0)
+            if len(user_turns) >= 1 or payload.duration_seconds >= 30:
+                row.teaching_completed = True
+            row.completed = bool(row.teaching_completed and row.exercises_completed and row.assessment_passed)
+
     for text in user_turns[:2]:
         snippet = text.strip().rstrip("?.!")
         if snippet:

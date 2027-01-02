@@ -391,7 +391,13 @@ export const ecosystemService = {
         created_at: string;
       }[]
     >("/ecosystem/mentor-sessions"),
-  startMentorSession: (mentor_key: string, day = 1, language = "English") =>
+  startMentorSession: (
+    mentor_key: string,
+    day = 1,
+    language = "English",
+    topic_id?: string,
+    stage = "concept",
+  ) =>
     request<{
       mentor: {
         key: string;
@@ -405,6 +411,8 @@ export const ecosystemService = {
       context: {
         name: string;
         career_path: string;
+        career_slug?: string;
+        has_selected_path?: boolean;
         readiness: number;
         gaps: string[];
         skills_summary: string;
@@ -413,24 +421,40 @@ export const ecosystemService = {
         last_session_topic: string | null;
       };
       greeting: string;
-    }>("/ecosystem/mentor-sessions/start", { method: "POST", body: { mentor_key, day, language } }),
+      lesson?: Record<string, unknown>;
+      whiteboard?: Record<string, unknown>;
+    }>("/ecosystem/mentor-sessions/start", {
+      method: "POST",
+      body: { mentor_key, day, language, topic_id, stage },
+    }),
   mentorTurn: (
     mentor_key: string,
     message: string,
     history: { speaker: "mentor" | "student"; text: string; timestamp: string }[],
     day = 1,
     language = "English",
+    topic_id?: string,
+    stage = "concept",
   ) =>
-    request<{ reply: string; expression: string; mentor_name: string; day: number; language: string }>(
-      `/ecosystem/mentor-sessions/${mentor_key}/turn`,
-      { method: "POST", body: { message, history, day, language } },
-    ),
+    request<{
+      reply: string;
+      expression: string;
+      mentor_name: string;
+      day: number;
+      language: string;
+      stage?: string;
+      whiteboard?: Record<string, unknown>;
+    }>(`/ecosystem/mentor-sessions/${mentor_key}/turn`, {
+      method: "POST",
+      body: { message, history, day, language, topic_id, stage },
+    }),
   endMentorSession: (payload: {
     mentor_key: string;
     duration_seconds: number;
     transcript: { speaker: "mentor" | "student"; text: string; timestamp: string }[];
     day?: number;
     language?: string;
+    topic_id?: string;
   }) =>
     request<{
       id: number;
@@ -444,4 +468,136 @@ export const ecosystemService = {
       transcript: { speaker: "mentor" | "student"; text: string; timestamp: string }[];
       created_at: string;
     }>("/ecosystem/mentor-sessions/end", { method: "POST", body: payload }),
+  mentorSyllabus: (mentorKey: string) =>
+    request<{
+      mentor_key: string;
+      career_path: string;
+      career_slug: string;
+      has_selected_path: boolean;
+      current_level: string;
+      current_topic: {
+        topic_id: string;
+        title: string;
+        level: number;
+        level_label: string;
+        subtopics: string[];
+        estimated_mins: number;
+        language_tag: string;
+        module_key: string;
+        module_title: string;
+        teaching_completed: boolean;
+        exercises_attempted: number;
+        exercises_completed: boolean;
+        assessment_score: number | null;
+        assessment_passed: boolean;
+        completed: boolean;
+        last_stage: string;
+        learning_seconds: number;
+      } | null;
+      total_modules: number;
+      completed_modules: number;
+      total_topics: number;
+      completed_topics: number;
+      pending_topics_count: number;
+      completion_pct: number;
+      learning_hours: number;
+      learning_minutes: number;
+      avg_accuracy_pct: number | null;
+      avg_solve_seconds: number | null;
+      avg_assessment_score: number | null;
+      weak_topics: { topic_id: string; title: string; score: number }[];
+      recommended_next: { topic_id: string; title: string; level_label: string; module_title: string }[];
+      modules: {
+        module_key: string;
+        title: string;
+        level: string;
+        completed: boolean;
+        completed_topics: number;
+        total_topics: number;
+        progress_pct: number;
+        topics: {
+          topic_id: string;
+          title: string;
+          level: number;
+          level_label: string;
+          subtopics: string[];
+          estimated_mins: number;
+          language_tag: string;
+          module_key: string;
+          module_title: string;
+          teaching_completed: boolean;
+          exercises_attempted: number;
+          exercises_completed: boolean;
+          assessment_score: number | null;
+          assessment_passed: boolean;
+          completed: boolean;
+          last_stage: string;
+          learning_seconds: number;
+        }[];
+      }[];
+    }>(`/ecosystem/mentor-syllabus/${mentorKey}`),
+  mentorTopicLesson: (mentorKey: string, topicId: string, stage = "concept") =>
+    request<{
+      lesson: Record<string, unknown>;
+      whiteboard: Record<string, unknown>;
+      progress: {
+        teaching_completed: boolean;
+        exercises_attempted: number;
+        exercises_completed: boolean;
+        assessment_score: number | null;
+        assessment_passed: boolean;
+        completed: boolean;
+        last_stage: string;
+        learning_seconds: number;
+      };
+    }>(`/ecosystem/mentor-topics/${mentorKey}/${topicId}/lesson?stage=${encodeURIComponent(stage)}`),
+  updateMentorTopicStage: (
+    mentorKey: string,
+    topicId: string,
+    payload: { stage: string; teaching_completed?: boolean; learning_seconds?: number },
+  ) =>
+    request<{
+      topic_id: string;
+      last_stage: string;
+      teaching_completed: boolean;
+      exercises_completed: boolean;
+      assessment_passed: boolean;
+      completed: boolean;
+    }>(`/ecosystem/mentor-topics/${mentorKey}/${topicId}/stage`, { method: "POST", body: payload }),
+  submitMentorTopicExercise: (
+    mentorKey: string,
+    topicId: string,
+    payload: { submission?: string; selected_option?: number; problem_index?: number; solve_seconds?: number },
+  ) =>
+    request<{
+      passed: boolean;
+      score: number;
+      accuracy_pct: number;
+      solve_seconds: number;
+      feedback: string;
+      rubric?: { label: string; score: number }[];
+      exercises_attempted: number;
+      exercises_completed: boolean;
+      topic_completed: boolean;
+    }>(`/ecosystem/mentor-topics/${mentorKey}/${topicId}/exercise`, { method: "POST", body: payload }),
+  assessMentorTopic: (mentorKey: string, topicId: string, answers: number[]) =>
+    request<{
+      score: number;
+      passed: boolean;
+      correct_count: number;
+      total_questions: number;
+      summary: string;
+      details: {
+        id: string;
+        question: string;
+        chosen_index: number;
+        correct_index: number;
+        is_correct: boolean;
+        explanation: string;
+      }[];
+      teaching_completed: boolean;
+      exercises_completed: boolean;
+      assessment_passed: boolean;
+      topic_completed: boolean;
+    }>(`/ecosystem/mentor-topics/${mentorKey}/${topicId}/assess`, { method: "POST", body: { answers } }),
 };

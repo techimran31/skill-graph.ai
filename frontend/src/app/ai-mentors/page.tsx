@@ -3,12 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Protected } from "@/components/common/Protected";
-import { Badge, Button, Card, ErrorNote, PageHeader, Spinner } from "@/components/common";
+import { Badge, Button, Card, ErrorNote, PageHeader, ProgressBar, Spinner } from "@/components/common";
 import { Icon } from "@/components/navbar/icons";
 import { useApi } from "@/hooks/useApi";
 import { ecosystemService } from "@/services";
 import { cn, formatDate } from "@/utils";
 import { MentorAvatar, type AvatarExpression, type MentorKey } from "./MentorAvatar";
+import { MentorProgressDashboard, type SyllabusData } from "./MentorProgressDashboard";
+import {
+  TeachingWhiteboard,
+  type TopicProgressState,
+  type WhiteboardPayload,
+} from "./TeachingWhiteboard";
 
 interface MentorCardSpec {
   key: MentorKey;
@@ -26,9 +32,10 @@ const MENTORS: MentorCardSpec[] = [
     key: "technical-mentor",
     title: "Technical Mentor",
     personName: "Dr. Vikram Rao",
-    specialization: "Software Engineering, AI/ML & Full Stack",
-    description: "Learn technology through interactive explanations, line-by-line code walkthroughs, debugging, and technical interview prep.",
-    expertise: ["Python & Java", "DSA", "SQL & Databases", "AI & ML", "GenAI & LLMs", "RAG & Agents", "Full Stack"],
+    specialization: "Roadmap-Linked Software, AI/ML & Full Stack",
+    description:
+      "Teaches your My Path career syllabus from absolute beginner to interview-ready using Concept, Syntax, Programs, Workflows & Interview Q&A.",
+    expertise: ["Concept & Syntax", "Beginner–Adv Programs", "Code Practice", "Workflows", "Interview Q&A"],
     voicePitch: 0.95,
     voiceRate: 1.0,
   },
@@ -36,9 +43,10 @@ const MENTORS: MentorCardSpec[] = [
     key: "aptitude-mentor",
     title: "Aptitude Mentor",
     personName: "Ananya Iyer",
-    specialization: "Quantitative, Logical & Placement Aptitude",
-    description: "Master problem-solving with guided practice, step-by-step shortcuts, timed drills, and company placement aptitude.",
-    expertise: ["Quantitative Aptitude", "Logical Reasoning", "Verbal Ability", "Data Interpretation", "Analytical Thinking"],
+    specialization: "Quantitative, Logical, Verbal & Placement DI",
+    description:
+      "Builds placement speed and accuracy across Quant, Logical, Verbal, DI & Analytical Reasoning with Formulas, Easy Tricks & L1–L5 timed problems.",
+    expertise: ["Quant & DI", "Logical & Verbal", "Formulas", "Easy Tricks", "Timed L1–L5 Drills"],
     voicePitch: 1.08,
     voiceRate: 1.02,
   },
@@ -46,9 +54,10 @@ const MENTORS: MentorCardSpec[] = [
     key: "softskills-mentor",
     title: "Soft Skills Mentor",
     personName: "Meera Kapoor",
-    specialization: "Communication, Confidence & Workplace Skills",
-    description: "Improve communication and professional confidence with live speaking drills, group discussion simulations, and HR interview practice.",
-    expertise: ["English Communication", "Public Speaking", "Group Discussions", "HR Interviews", "Body Language", "Leadership"],
+    specialization: "English Grammar, Communication & HR Interviews",
+    description:
+      "Develops English grammar, speaking fluency, GD/presentation skills & HR interview answers with live 8-dimension communication evaluation.",
+    expertise: ["English Grammar", "Speaking Drills", "GD & Presentations", "HR & STAR", "8-Dim Evaluation"],
     voicePitch: 1.05,
     voiceRate: 0.98,
   },
@@ -106,14 +115,39 @@ function formatDuration(sec: number) {
 export default function AIMentorsPage() {
   const sessions = useApi(ecosystemService.mentorSessions, []);
   const curriculum = useApi(ecosystemService.mentorCurriculum, []);
+  const techSyllabus = useApi(() => ecosystemService.mentorSyllabus("technical-mentor"), []);
+  const aptSyllabus = useApi(() => ecosystemService.mentorSyllabus("aptitude-mentor"), []);
+  const softSyllabus = useApi(() => ecosystemService.mentorSyllabus("softskills-mentor"), []);
+
+  const syllabusMap: Record<MentorKey, SyllabusData | null> = {
+    "technical-mentor": (techSyllabus.data as SyllabusData) ?? null,
+    "aptitude-mentor": (aptSyllabus.data as SyllabusData) ?? null,
+    "softskills-mentor": (softSyllabus.data as SyllabusData) ?? null,
+  };
+
+  const refetchAllSyllabi = useCallback(() => {
+    techSyllabus.refetch();
+    aptSyllabus.refetch();
+    softSyllabus.refetch();
+  }, [techSyllabus, aptSyllabus, softSyllabus]);
+
+  const [dashboardMentorKey, setDashboardMentorKey] = useState<MentorKey>("technical-mentor");
   const [activeMentor, setActiveMentor] = useState<MentorCardSpec | null>(null);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("English");
-  const [selectedDays, setSelectedDays] = useState<Record<MentorKey, number>>({
-    "technical-mentor": 1,
-    "aptitude-mentor": 1,
-    "softskills-mentor": 1,
-  });
   const [activeDayInfo, setActiveDayInfo] = useState<DayTopic | null>(null);
+  const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
+  const [activeStage, setActiveStage] = useState<string>("concept");
+  const [activeLesson, setActiveLesson] = useState<Record<string, any> | null>(null);
+  const [whiteboard, setWhiteboard] = useState<WhiteboardPayload | null>(null);
+  const [topicProgress, setTopicProgress] = useState<TopicProgressState>({
+    teaching_completed: false,
+    exercises_attempted: 0,
+    exercises_completed: false,
+    assessment_score: null,
+    assessment_passed: false,
+    completed: false,
+    last_stage: "concept",
+  });
   const [sessionContext, setSessionContext] = useState<{
     career_path: string;
     readiness: number;
@@ -122,6 +156,7 @@ export default function AIMentorsPage() {
 
   // Call state
   const [connecting, setConnecting] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [durationSec, setDurationSec] = useState(0);
   const [transcript, setTranscript] = useState<TranscriptTurn[]>([]);
   const [liveCaption, setLiveCaption] = useState("");
@@ -156,6 +191,7 @@ export default function AIMentorsPage() {
   const isSpeakingRef = useRef(false);
   const isThinkingRef = useRef(false);
   const micBlockedRef = useRef(false);
+  const isPausedRef = useRef(false);
 
   const languages = curriculum.data?.languages ?? DEFAULT_LANGUAGES;
   const activeLangObj = languages.find((l) => l.code === selectedLanguage) ?? DEFAULT_LANGUAGES[0];
@@ -181,16 +217,20 @@ export default function AIMentorsPage() {
   }, [micBlocked]);
 
   useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
+
+  useEffect(() => {
     transcriptRef.current = transcript;
     scrollerRef.current?.scrollTo({ top: scrollerRef.current.scrollHeight, behavior: "smooth" });
   }, [transcript]);
 
-  // Call duration timer
+  // Call duration timer (pauses when teaching is paused)
   useEffect(() => {
-    if (!activeMentor) return;
+    if (!activeMentor || isPaused) return;
     const id = setInterval(() => setDurationSec((s) => s + 1), 1000);
     return () => clearInterval(id);
-  }, [activeMentor]);
+  }, [activeMentor, isPaused]);
 
   // Cleanup camera & speech on unmount
   useEffect(() => {
@@ -222,7 +262,7 @@ export default function AIMentorsPage() {
   const speakText = useCallback(
     (text: string, mentor: MentorCardSpec, bcp47Lang = activeLangObj.bcp47) => {
       setLiveCaption(text);
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      if (typeof window === "undefined" || !("speechSynthesis" in window) || isPausedRef.current) return;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = bcp47Lang;
@@ -259,7 +299,7 @@ export default function AIMentorsPage() {
 
       interruptMentorSpeech();
       stopListening();
-      const currentDay = activeDayInfo?.day ?? selectedDays[mentor.key] ?? 1;
+      const currentDay = activeDayInfo?.day ?? 1;
       const studentTurn: TranscriptTurn = {
         speaker: "student",
         text,
@@ -277,6 +317,8 @@ export default function AIMentorsPage() {
           nextHistory,
           currentDay,
           selectedLanguage,
+          activeTopicId ?? undefined,
+          activeStage,
         );
         const mentorTurn: TranscriptTurn = {
           speaker: "mentor",
@@ -285,6 +327,12 @@ export default function AIMentorsPage() {
         };
         setTranscript((prev) => [...prev, mentorTurn]);
         setExpression((res.expression as AvatarExpression) || "explaining");
+        if (res.whiteboard) {
+          setWhiteboard(res.whiteboard as unknown as WhiteboardPayload);
+        }
+        if (res.stage) {
+          setActiveStage(res.stage);
+        }
         speakText(res.reply, mentor, activeLangObj.bcp47);
       } catch (err) {
         setCallError(err instanceof Error ? err.message : "Mentor connection interrupted");
@@ -296,8 +344,9 @@ export default function AIMentorsPage() {
       activeDayInfo?.day,
       activeLangObj.bcp47,
       activeMentor,
+      activeStage,
+      activeTopicId,
       interruptMentorSpeech,
-      selectedDays,
       selectedLanguage,
       speakText,
       stopListening,
@@ -311,7 +360,8 @@ export default function AIMentorsPage() {
       micMutedRef.current ||
       isSpeakingRef.current ||
       isThinkingRef.current ||
-      micBlockedRef.current
+      micBlockedRef.current ||
+      isPausedRef.current
     ) {
       return;
     }
@@ -370,7 +420,8 @@ export default function AIMentorsPage() {
         !micMutedRef.current &&
         !isSpeakingRef.current &&
         !isThinkingRef.current &&
-        !micBlockedRef.current
+        !micBlockedRef.current &&
+        !isPausedRef.current
       ) {
         restartTimerRef.current = setTimeout(() => {
           startListening();
@@ -388,27 +439,32 @@ export default function AIMentorsPage() {
     }
   }, [activeLangObj.bcp47, handleStudentMessage]);
 
-  // Automatically listen hands-free whenever mentor finishes speaking/thinking and mic is unmuted
   useEffect(() => {
-    if (activeMentor && !micMuted && !isSpeaking && !isThinking && !micBlocked) {
+    if (activeMentor && !micMuted && !isSpeaking && !isThinking && !micBlocked && !isPaused) {
       const id = setTimeout(() => startListening(), 250);
       return () => clearTimeout(id);
     }
     stopListening();
-  }, [activeMentor, micMuted, isSpeaking, isThinking, micBlocked, startListening, stopListening]);
+  }, [activeMentor, micMuted, isSpeaking, isThinking, micBlocked, isPaused, startListening, stopListening]);
 
-  async function startVideoCall(mentor: MentorCardSpec, dayOverride?: number) {
+  async function startVideoCall(mentor: MentorCardSpec, topicId?: string, stage = "concept") {
     setConnecting(true);
     setCallError(null);
     setJustEndedSummary(null);
     setDurationSec(0);
     setTranscript([]);
     setMicBlocked(false);
+    setIsPaused(false);
     setExpression("encouraging");
-    const chosenDay = dayOverride ?? selectedDays[mentor.key] ?? 1;
 
     try {
-      const started = await ecosystemService.startMentorSession(mentor.key, chosenDay, selectedLanguage);
+      const started = await ecosystemService.startMentorSession(
+        mentor.key,
+        1,
+        selectedLanguage,
+        topicId,
+        stage,
+      );
       setActiveMentor(mentor);
       setActiveDayInfo(started.day);
       setSessionContext({
@@ -416,6 +472,24 @@ export default function AIMentorsPage() {
         readiness: started.context.readiness,
         gaps: started.context.gaps,
       });
+
+      const lessonData = (started.lesson ?? null) as Record<string, any> | null;
+      const wbData = (started.whiteboard ?? null) as WhiteboardPayload | null;
+      const resolvedTopicId = lessonData?.topic_id ?? topicId ?? null;
+      setActiveLesson(lessonData);
+      setWhiteboard(wbData);
+      setActiveTopicId(resolvedTopicId);
+      setActiveStage(wbData?.active_stage ?? stage);
+
+      if (resolvedTopicId) {
+        try {
+          const topicDetail = await ecosystemService.mentorTopicLesson(mentor.key, resolvedTopicId, stage);
+          setTopicProgress(topicDetail.progress);
+        } catch {
+          // fallback progress
+        }
+      }
+
       const firstTurn: TranscriptTurn = {
         speaker: "mentor",
         text: started.greeting,
@@ -428,6 +502,24 @@ export default function AIMentorsPage() {
     } finally {
       setConnecting(false);
     }
+  }
+
+  function startTopicByKey(mentorKey: MentorKey, topicId: string, stage = "concept") {
+    const spec = MENTORS.find((m) => m.key === mentorKey);
+    if (spec) {
+      startVideoCall(spec, topicId, stage);
+    }
+  }
+
+  function togglePauseTeaching() {
+    setIsPaused((prev) => {
+      const next = !prev;
+      if (next) {
+        interruptMentorSpeech();
+        stopListening();
+      }
+      return next;
+    });
   }
 
   async function toggleCamera() {
@@ -461,7 +553,8 @@ export default function AIMentorsPage() {
     const mentor = activeMentor;
     const savedDuration = durationSec;
     const savedTranscript = transcriptRef.current;
-    const currentDay = activeDayInfo?.day ?? selectedDays[mentor.key] ?? 1;
+    const currentDay = activeDayInfo?.day ?? 1;
+    const savedTopicId = activeTopicId ?? undefined;
     setActiveMentor(null);
 
     try {
@@ -471,6 +564,7 @@ export default function AIMentorsPage() {
         transcript: savedTranscript,
         day: currentDay,
         language: selectedLanguage,
+        topic_id: savedTopicId,
       });
       setJustEndedSummary({
         mentor_name: summary.mentor_name,
@@ -480,6 +574,7 @@ export default function AIMentorsPage() {
         next_steps: summary.next_steps,
       });
       await sessions.refetch();
+      refetchAllSyllabi();
     } catch (err) {
       setCallError(err instanceof Error ? err.message : "Could not save session summary");
     }
@@ -494,23 +589,28 @@ export default function AIMentorsPage() {
     }
   }
 
-  // Active Video Call View
+  // Active Video Class View (Video Avatar + Interactive Teaching Whiteboard + Transcript)
   if (activeMentor) {
     return (
       <Protected>
         <div ref={callContainerRef} className="min-h-[calc(100vh-70px)] bg-slate-950 p-4 text-white sm:p-6">
-          <div className="mx-auto flex max-w-6xl flex-col gap-4">
+          <div className="mx-auto flex max-w-7xl flex-col gap-4">
             {/* Call Top Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900/90 px-5 py-3 ring-1 ring-white/10">
               <div className="flex items-center gap-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span
+                  className={cn(
+                    "h-2.5 w-2.5 rounded-full",
+                    isPaused ? "bg-amber-400" : "bg-emerald-400 animate-pulse",
+                  )}
+                />
                 <div>
                   <p className="text-sm font-semibold">
                     {activeMentor.title} · {activeMentor.personName}
-                    {activeDayInfo ? ` · Day ${activeDayInfo.day}: ${activeDayInfo.title}` : ""}
+                    {activeLesson?.topic_title ? ` · ${activeLesson.topic_title}` : ""}
                   </p>
                   <p className="text-xs text-slate-400">
-                    {sessionContext?.career_path} · Readiness {sessionContext?.readiness ?? 0}% · Language: {selectedLanguage}
+                    Roadmap: {sessionContext?.career_path} · {activeLesson?.level_label ?? "Structured Class"} · Language: {selectedLanguage}
                   </p>
                 </div>
               </div>
@@ -530,7 +630,7 @@ export default function AIMentorsPage() {
                   </select>
                 </label>
                 <span className="rounded-full bg-white/10 px-3 py-1 font-mono text-xs font-semibold">
-                  {formatDuration(durationSec)}
+                  {formatDuration(durationSec)} {isPaused ? "(Paused)" : ""}
                 </span>
                 <button
                   type="button"
@@ -548,101 +648,114 @@ export default function AIMentorsPage() {
               </div>
             )}
 
-            {/* Main Video Stage + Live Transcript */}
-            <div className="grid gap-4 lg:grid-cols-[1.45fr_0.85fr]">
-              <div className="relative flex h-[460px] flex-col overflow-hidden rounded-2xl bg-slate-900 ring-1 ring-white/10 sm:h-[520px]">
-                <MentorAvatar
-                  mentorKey={activeMentor.key}
-                  speaking={isSpeaking}
-                  listening={isListening}
-                  expression={expression}
-                />
+            {/* Main Classroom Grid: Left (Video + Transcript) | Right (Interactive Teaching Whiteboard) */}
+            <div className="grid gap-4 lg:grid-cols-[0.95fr_1.35fr]">
+              <div className="flex flex-col gap-4">
+                <div className="relative flex h-[280px] flex-col overflow-hidden rounded-2xl bg-slate-900 ring-1 ring-white/10">
+                  <MentorAvatar
+                    mentorKey={activeMentor.key}
+                    speaking={isSpeaking && !isPaused}
+                    listening={isListening && !isPaused}
+                    expression={expression}
+                  />
 
-                {/* Self Camera PiP */}
-                {camOn && (
-                  <div className="absolute right-4 top-4 h-28 w-40 overflow-hidden rounded-xl border border-white/20 bg-black shadow-xl">
-                    <video ref={videoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+                  {camOn && (
+                    <div className="absolute right-3 top-3 h-20 w-28 overflow-hidden rounded-xl border border-white/20 bg-black shadow-xl">
+                      <video ref={videoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+                    </div>
+                  )}
+
+                  <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1 text-[11px] backdrop-blur">
+                    {isPaused
+                      ? "Class Paused"
+                      : isSpeaking
+                        ? "Teaching…"
+                        : isListening
+                          ? "Listening…"
+                          : isThinking
+                            ? "Thinking…"
+                            : micMuted
+                              ? "Mic Muted"
+                              : "Ready"}
                   </div>
-                )}
 
-                {/* Status Pill */}
-                <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-black/50 px-3 py-1 text-xs backdrop-blur">
-                  {isSpeaking
-                    ? "Speaking…"
-                    : isListening
-                      ? "Hands-free Listening…"
-                      : isThinking
-                        ? "Thinking…"
-                        : micMuted
-                          ? "Mic Muted"
-                          : "Ready"}
+                  <div className="absolute inset-x-3 bottom-3 rounded-xl bg-black/75 px-3 py-2 text-center text-xs leading-5 text-slate-100 backdrop-blur">
+                    {interimText ? (
+                      <span className="text-emerald-300">You: {interimText}</span>
+                    ) : (
+                      <span>{liveCaption}</span>
+                    )}
+                  </div>
                 </div>
 
-                {/* Live Captions */}
-                <div className="absolute inset-x-4 bottom-4 rounded-xl bg-black/70 px-4 py-2.5 text-center text-xs leading-5 text-slate-100 backdrop-blur">
-                  {interimText ? (
-                    <span className="text-emerald-300">You: {interimText}</span>
-                  ) : (
-                    <span>{liveCaption}</span>
-                  )}
+                {/* Live Conversation Transcript */}
+                <div className="flex h-[320px] flex-col rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
+                  <p className="text-xs font-bold uppercase tracking-wider text-violet-300">
+                    Live Class Transcript &amp; Q&amp;A
+                  </p>
+                  <div ref={scrollerRef} className="mt-2.5 flex-1 space-y-2 overflow-y-auto pr-1">
+                    {transcript.map((t, idx) => (
+                      <div
+                        key={idx}
+                        className={cn(
+                          "rounded-xl px-3 py-2 text-xs leading-5",
+                          t.speaker === "student"
+                            ? "ml-6 bg-violet-600 text-white"
+                            : "mr-4 bg-slate-800 text-slate-100",
+                        )}
+                      >
+                        <p className="mb-0.5 text-[10px] font-bold uppercase opacity-70">
+                          {t.speaker === "student" ? "You" : activeMentor.personName}
+                        </p>
+                        {t.text}
+                      </div>
+                    ))}
+                    {isThinking && <p className="text-xs text-slate-400">Mentor is preparing response…</p>}
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!typedInput.trim()) return;
+                      const msg = typedInput;
+                      setTypedInput("");
+                      handleStudentMessage(msg);
+                    }}
+                    className="mt-2.5 flex gap-2 border-t border-white/10 pt-2.5"
+                  >
+                    <input
+                      value={typedInput}
+                      onChange={(e) => setTypedInput(e.target.value)}
+                      placeholder={`Ask a doubt or answer in ${selectedLanguage}…`}
+                      className="flex-1 rounded-xl border border-white/15 bg-slate-800 px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-violet-400 focus:outline-none"
+                    />
+                    <Button type="submit" size="sm" variant="brand" disabled={isThinking || !typedInput.trim()}>
+                      Send
+                    </Button>
+                  </form>
                 </div>
               </div>
 
-              {/* Transcript & Controls Panel */}
-              <div className="flex h-[460px] flex-col rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10 sm:h-[520px]">
-                {activeDayInfo && (
-                  <div className="mb-3 rounded-xl border border-violet-500/30 bg-violet-950/40 p-2.5">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-violet-300">
-                      Day {activeDayInfo.day} Lesson · {activeDayInfo.title}
-                    </p>
-                    <p className="mt-1 text-[11px] text-slate-300">
-                      {activeDayInfo.topics.join(" · ")}
-                    </p>
+              {/* Right Column: Interactive Teaching Whiteboard */}
+              <div className="h-[616px]">
+                {whiteboard && activeLesson ? (
+                  <TeachingWhiteboard
+                    mentorKey={activeMentor.key}
+                    whiteboard={whiteboard}
+                    lesson={activeLesson}
+                    progress={topicProgress}
+                    onStageChange={(st) => setActiveStage(st)}
+                    onProgressUpdated={(next) => {
+                      setTopicProgress(next);
+                      refetchAllSyllabi();
+                    }}
+                    onMentorSpeak={(txt) => speakText(txt, activeMentor, activeLangObj.bcp47)}
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center rounded-2xl bg-slate-900 text-sm text-slate-400 ring-1 ring-white/10">
+                    Loading interactive teaching board…
                   </div>
                 )}
-                <p className="text-xs font-bold uppercase tracking-wider text-violet-300">
-                  Live Conversation Transcript
-                </p>
-                <div ref={scrollerRef} className="mt-3 flex-1 space-y-2.5 overflow-y-auto pr-1">
-                  {transcript.map((t, idx) => (
-                    <div
-                      key={idx}
-                      className={cn(
-                        "rounded-xl px-3 py-2 text-xs leading-5",
-                        t.speaker === "student"
-                          ? "ml-6 bg-violet-600 text-white"
-                          : "mr-4 bg-slate-800 text-slate-100",
-                      )}
-                    >
-                      <p className="mb-0.5 text-[10px] font-bold uppercase opacity-70">
-                        {t.speaker === "student" ? "You" : activeMentor.personName}
-                      </p>
-                      {t.text}
-                    </div>
-                  ))}
-                  {isThinking && <p className="text-xs text-slate-400">Generating mentor response…</p>}
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!typedInput.trim()) return;
-                    const msg = typedInput;
-                    setTypedInput("");
-                    handleStudentMessage(msg);
-                  }}
-                  className="mt-3 flex gap-2 border-t border-white/10 pt-3"
-                >
-                  <input
-                    value={typedInput}
-                    onChange={(e) => setTypedInput(e.target.value)}
-                    placeholder={`Speak anytime or type in ${selectedLanguage}…`}
-                    className="flex-1 rounded-xl border border-white/15 bg-slate-800 px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-violet-400 focus:outline-none"
-                  />
-                  <Button type="submit" size="sm" variant="brand" disabled={isThinking || !typedInput.trim()}>
-                    Send
-                  </Button>
-                </form>
               </div>
             </div>
 
@@ -650,7 +763,7 @@ export default function AIMentorsPage() {
             <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-slate-900/90 px-5 py-3.5 ring-1 ring-white/10">
               <div className="flex items-center gap-2 rounded-full bg-white/5 px-4 py-2 text-xs text-slate-300 ring-1 ring-white/10">
                 <Icon name="mic" className={cn("h-4 w-4", isListening ? "text-emerald-400 animate-pulse" : "text-slate-400")} />
-                <span>{micMuted ? "Mic Muted" : isListening ? "Auto-Listening Active" : "Hands-Free Voice"}</span>
+                <span>{isPaused ? "Paused" : micMuted ? "Mic Muted" : isListening ? "Hands-Free Listening" : "Voice Ready"}</span>
               </div>
 
               <button
@@ -665,6 +778,17 @@ export default function AIMentorsPage() {
                 )}
               >
                 {micMuted ? "Unmute Mic" : "Mute Mic"}
+              </button>
+
+              <button
+                type="button"
+                onClick={togglePauseTeaching}
+                className={cn(
+                  "rounded-full px-4 py-2.5 text-xs font-semibold transition",
+                  isPaused ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40" : "bg-white/10 text-white hover:bg-white/20",
+                )}
+              >
+                {isPaused ? "Resume Teaching" : "Pause Teaching"}
               </button>
 
               <button
@@ -693,7 +817,7 @@ export default function AIMentorsPage() {
                 onClick={endVideoCall}
                 className="rounded-full bg-rose-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-rose-700"
               >
-                End Call &amp; Save Summary
+                End Class &amp; Save Progress
               </button>
             </div>
           </div>
@@ -702,17 +826,19 @@ export default function AIMentorsPage() {
     );
   }
 
-  // Mentor Dashboard & Session History View
+  const primaryTechSyllabus = syllabusMap["technical-mentor"];
+
+  // Mentor Dashboard, Roadmap Syllabus & Session History View
   return (
     <Protected>
       <div className="container-page py-8">
         <PageHeader
-          title="AI Video Mentors"
-          description="Real-time, hands-free voice & video mentoring with day-wise lessons in your selected language."
+          title="AI Video Mentors · Personalized Teaching Institute"
+          description="Three specialized AI teachers synced directly to your My Path career roadmap with interactive whiteboard lessons, practice, and assessments."
         >
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
-              <span>Select Language:</span>
+              <span>Language:</span>
               <select
                 value={selectedLanguage}
                 onChange={(e) => setSelectedLanguage(e.target.value)}
@@ -725,9 +851,35 @@ export default function AIMentorsPage() {
                 ))}
               </select>
             </label>
-            <Badge tone="success">Hands-Free Voice Active</Badge>
+            <Badge tone="success">Roadmap-Synced</Badge>
           </div>
         </PageHeader>
+
+        {/* Active Career Path Sync Banner */}
+        {primaryTechSyllabus && (
+          <Card className="mb-6 border-violet-200 bg-gradient-to-r from-violet-50 via-white to-sky-50">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-violet-700">
+                  My Path Career Roadmap Integration
+                </p>
+                <h2 className="mt-0.5 text-base font-semibold text-slate-900">
+                  Active Career Path: {primaryTechSyllabus.career_path}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Current Level: <strong>{primaryTechSyllabus.current_level}</strong> ·{" "}
+                  {primaryTechSyllabus.completed_topics}/{primaryTechSyllabus.total_topics} technical topics completed
+                </p>
+              </div>
+              <Link
+                href="/my-path"
+                className="rounded-xl border border-violet-200 bg-white px-3.5 py-2 text-xs font-semibold text-violet-700 shadow-sm hover:bg-violet-50"
+              >
+                {primaryTechSyllabus.has_selected_path ? "Change Career Path →" : "Select Primary Path →"}
+              </Link>
+            </div>
+          </Card>
+        )}
 
         {callError && <div className="mb-4"><ErrorNote message={callError} /></div>}
 
@@ -735,7 +887,7 @@ export default function AIMentorsPage() {
           <Card className="mb-6 border-emerald-200 bg-emerald-50/60">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-                Session Saved · {justEndedSummary.mentor_name} ({formatDuration(justEndedSummary.duration_seconds)})
+                Class Saved · {justEndedSummary.mentor_name} ({formatDuration(justEndedSummary.duration_seconds)})
               </p>
               <button
                 type="button"
@@ -764,9 +916,8 @@ export default function AIMentorsPage() {
         {/* Three Mentor Cards */}
         <div className="grid gap-5 lg:grid-cols-3">
           {MENTORS.map((m) => {
-            const dayPlan = curriculum.data?.mentors?.[m.key]?.day_plan ?? [];
-            const chosenDay = selectedDays[m.key] ?? 1;
-            const currentDayObj = dayPlan.find((d) => d.day === chosenDay) ?? dayPlan[0];
+            const syl = syllabusMap[m.key];
+            const nextTopic = syl?.current_topic;
             return (
               <Card key={m.key} className="flex flex-col">
                 <div className="flex items-start gap-3.5">
@@ -786,38 +937,25 @@ export default function AIMentorsPage() {
 
                 <p className="mt-3 text-sm leading-6 text-slate-600">{m.description}</p>
 
-                {/* Day-Wise Topic Selector */}
-                <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-violet-700">
-                      Day-Wise Curriculum
-                    </span>
-                    <select
-                      aria-label={`Select day for ${m.title}`}
-                      value={chosenDay}
-                      onChange={(e) =>
-                        setSelectedDays((prev) => ({ ...prev, [m.key]: Number(e.target.value) }))
-                      }
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-800 focus:border-violet-400 focus:outline-none"
-                    >
-                      {(dayPlan.length ? dayPlan : [{ day: 1, title: m.specialization }]).map((d) => (
-                        <option key={d.day} value={d.day}>
-                          Day {d.day}: {d.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {currentDayObj && (
-                    <div className="mt-2 space-y-1">
-                      <p className="text-xs font-semibold text-slate-800">
-                        Day {currentDayObj.day}: {currentDayObj.title}
-                      </p>
-                      <p className="text-[11px] text-slate-600">
-                        {currentDayObj.topics.join(" · ")}
-                      </p>
+                {/* Roadmap Progress Snapshot */}
+                {syl && (
+                  <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-bold uppercase tracking-wider text-violet-700">
+                        {syl.completed_topics}/{syl.total_topics} Topics · {syl.completion_pct}%
+                      </span>
+                      <span className="text-slate-500">{syl.completed_modules}/{syl.total_modules} Modules</span>
                     </div>
-                  )}
-                </div>
+                    <div className="mt-1.5">
+                      <ProgressBar value={syl.completion_pct} />
+                    </div>
+                    {nextTopic && (
+                      <p className="mt-2 text-xs text-slate-700">
+                        <strong>Next:</strong> {nextTopic.title}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="mt-3 flex flex-1 flex-wrap content-start gap-1.5">
                   {m.expertise.map((tag) => (
@@ -825,20 +963,94 @@ export default function AIMentorsPage() {
                   ))}
                 </div>
 
-                <Button
-                  variant="brand"
-                  className="mt-5 w-full"
-                  disabled={connecting}
-                  onClick={() => startVideoCall(m, chosenDay)}
-                >
-                  {connecting
-                    ? "Connecting Video…"
-                    : `Start Day ${chosenDay} (${selectedLanguage})`}
-                </Button>
+                {/* Per-Mentor Language Selection */}
+                <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                    Teaching Language
+                  </span>
+                  <select
+                    aria-label={`Select language for ${m.title}`}
+                    value={selectedLanguage}
+                    onChange={(e) => setSelectedLanguage(e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-violet-700 focus:border-violet-400 focus:outline-none"
+                  >
+                    {languages.map((lang) => (
+                      <option key={lang.code} value={lang.code}>
+                        {lang.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mt-3 flex flex-col gap-2">
+                  <Button
+                    variant="brand"
+                    className="w-full"
+                    disabled={connecting}
+                    onClick={() =>
+                      startVideoCall(m, nextTopic?.topic_id, nextTopic?.last_stage ?? "concept")
+                    }
+                  >
+                    {connecting
+                      ? "Connecting Video…"
+                      : nextTopic
+                        ? `Start / Resume Video Class (${selectedLanguage})`
+                        : `Start Video Class (${selectedLanguage})`}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setDashboardMentorKey(m.key)}
+                  >
+                    {dashboardMentorKey === m.key ? "Viewing Syllabus Below ↓" : "View Full Syllabus & Progress"}
+                  </Button>
+                </div>
               </Card>
             );
           })}
         </div>
+
+        {/* Dedicated Per-Mentor Progress Dashboard & Syllabus Explorer */}
+        <section className="mt-10">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">
+                Learning Progress &amp; Syllabus Tracker
+              </h2>
+              <p className="text-xs text-slate-500">
+                A topic is marked complete only after completing Teaching, Practice Exercises, and Topic Assessment.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {MENTORS.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setDashboardMentorKey(m.key)}
+                  className={cn(
+                    "rounded-xl px-3 py-1.5 text-xs font-semibold transition",
+                    dashboardMentorKey === m.key
+                      ? "bg-violet-600 text-white shadow-sm"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
+                  )}
+                >
+                  {m.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {syllabusMap[dashboardMentorKey] ? (
+            <MentorProgressDashboard
+              syllabus={syllabusMap[dashboardMentorKey]!}
+              mentorTitle={MENTORS.find((m) => m.key === dashboardMentorKey)?.title ?? "AI Mentor"}
+              onStartTopic={startTopicByKey}
+            />
+          ) : (
+            <Spinner label="Loading roadmap syllabus…" />
+          )}
+        </section>
 
         {/* Mentor Session History */}
         <section className="mt-10">

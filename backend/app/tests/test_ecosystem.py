@@ -160,3 +160,80 @@ def test_ai_video_mentor_session_lifecycle(client, auth):
     history = client.get("/api/ecosystem/mentor-sessions", headers=auth)
     assert history.status_code == 200
     assert len(history.json()) >= 3
+
+
+def test_roadmap_linked_mentor_syllabus_and_completion_gate(client, auth):
+    # 1. Select AI Engineer career path -> Technical Mentor adapts syllabus
+    sel = client.post("/api/ecosystem/career-paths/ai-engineer/select", headers=auth)
+    assert sel.status_code == 200
+
+    aie_syl = client.get("/api/ecosystem/mentor-syllabus/technical-mentor", headers=auth)
+    assert aie_syl.status_code == 200
+    aie_data = aie_syl.json()
+    assert aie_data["career_slug"] == "ai-engineer"
+    assert aie_data["has_selected_path"] is True
+    assert aie_data["total_modules"] == 5
+    first_topic_id = aie_data["modules"][0]["topics"][0]["topic_id"]
+    assert first_topic_id.startswith("aie-")
+
+    # 2. Switch to Data Analytics -> Technical Mentor adapts to SQL/Power BI/Pandas
+    sel2 = client.post("/api/ecosystem/career-paths/data-analytics/select", headers=auth)
+    assert sel2.status_code == 200
+    da_syl = client.get("/api/ecosystem/mentor-syllabus/technical-mentor", headers=auth)
+    assert da_syl.status_code == 200
+    assert da_syl.json()["career_slug"] == "data-analytics"
+    da_topic_id = da_syl.json()["modules"][0]["topics"][0]["topic_id"]
+    assert da_topic_id.startswith("da-")
+
+    # 3. Fetch lesson + whiteboard for Technical, Aptitude, and Soft Skills
+    tech_lesson = client.get(f"/api/ecosystem/mentor-topics/technical-mentor/{da_topic_id}/lesson", headers=auth)
+    assert tech_lesson.status_code == 200
+    assert set(tech_lesson.json()["lesson"]["sections"].keys()) == {
+        "concept",
+        "syntax",
+        "programs",
+        "workflows",
+        "interview_questions",
+    }
+
+    apt_syl = client.get("/api/ecosystem/mentor-syllabus/aptitude-mentor", headers=auth)
+    assert apt_syl.status_code == 200
+    apt_topic_id = apt_syl.json()["modules"][0]["topics"][0]["topic_id"]
+    apt_lesson = client.get(f"/api/ecosystem/mentor-topics/aptitude-mentor/{apt_topic_id}/lesson", headers=auth)
+    assert apt_lesson.status_code == 200
+    assert set(apt_lesson.json()["lesson"]["sections"].keys()) == {"concept", "formulas", "tricks", "problems"}
+
+    ss_syl = client.get("/api/ecosystem/mentor-syllabus/softskills-mentor", headers=auth)
+    assert ss_syl.status_code == 200
+    ss_topic_id = ss_syl.json()["modules"][0]["topics"][0]["topic_id"]
+    ss_lesson = client.get(f"/api/ecosystem/mentor-topics/softskills-mentor/{ss_topic_id}/lesson", headers=auth)
+    assert ss_lesson.status_code == 200
+    assert set(ss_lesson.json()["lesson"]["sections"].keys()) == {"concept", "examples", "activity"}
+
+    # 4. Strict completion gate: teaching + exercise + assessment
+    st = client.post(
+        f"/api/ecosystem/mentor-topics/technical-mentor/{da_topic_id}/stage",
+        headers=auth,
+        json={"stage": "workflows", "teaching_completed": True, "learning_seconds": 180},
+    )
+    assert st.status_code == 200
+    assert st.json()["teaching_completed"] is True
+    assert st.json()["completed"] is False
+
+    ex = client.post(
+        f"/api/ecosystem/mentor-topics/technical-mentor/{da_topic_id}/exercise",
+        headers=auth,
+        json={"submission": "SELECT role, COUNT(*)\nFROM users\nWHERE is_active = 1\nGROUP BY role;", "solve_seconds": 40},
+    )
+    assert ex.status_code == 200
+    assert ex.json()["passed"] is True
+    assert ex.json()["topic_completed"] is False
+
+    assess = client.post(
+        f"/api/ecosystem/mentor-topics/technical-mentor/{da_topic_id}/assess",
+        headers=auth,
+        json={"answers": [0, 0, 0]},
+    )
+    assert assess.status_code == 200
+    assert assess.json()["passed"] is True
+    assert assess.json()["topic_completed"] is True
